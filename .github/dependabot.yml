@@ -1,0 +1,26 @@
+version: 2
+
+updates:
+  # SHA で固定した action を、タグのコメントごと更新する
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # 公開直後のバージョンは避ける（サプライチェーン対策）
+    cooldown:
+      default-days: 7
+    groups:
+      dependencies:
+        dependency-type: production
+      dev-dependencies:
+        dependency-type: development
