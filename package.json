@@ -26,7 +26,7 @@
   },
   "types": "./dist/index.d.ts",
   "bin": {
-    "oughta": "./dist/cli.js"
+    "oughta": "dist/cli.js"
   },
   "files": [
     "dist"
