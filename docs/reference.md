@@ -5,31 +5,31 @@ CLI のコマンドとオプション、ストーリーの状態、ゲートの�
 ## コマンド
 
 ```bash
-oughta run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [-- <vitest の引数>]
-oughta check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]
+oughta run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]... [-- <vitest の引数>]
+oughta check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]...
 oughta diff  <base の report.json> [<head の report.json>] [--format text|markdown|json] [--allow-removed]
 ```
 
 | コマンド | すること                                                                                                                                  |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `run`    | Vitest を JSON reporter つきで実行し、結果とストーリーを照合する。実行前に前回の結果を消す。Vitest が結果を書かなかったときは終了コード 2 |
-| `check`  | Vitest は実行せず、保存済みの結果（既定は `.oughta/results.json`）と照合し直す                                                            |
+| `check`  | テストは実行せず、`--results` の結果（省くと前回の `.oughta/results.json`）と照合し直す                                                   |
 | `diff`   | 2 つのレポートを比べる。2 つ目を省くと `.oughta/report.json` と比べる                                                                     |
 
-`run` と `check` の使い分け: テストを流すなら `run`。ストーリーだけを書き換えたときや、別の手段で作った Vitest の JSON 結果を使うときは `check`。
+`run` と `check` の使い分け: Vitest を流すなら `run`。ストーリーだけを書き換えたときや、別に作った結果ファイル（Playwright・e2e など）だけで照合するときは `check`。
 
 ### オプション
 
-| オプション                        | 使えるコマンド | 意味                                                                         |
-| --------------------------------- | -------------- | ---------------------------------------------------------------------------- |
-| `--strict`                        | run, check     | uncovered・not-run・skipped でもゲートを止める                               |
-| `--json`                          | run, check     | レポートの JSON を標準出力に出す                                             |
-| `--root <dir>`                    | run, check     | 対象のディレクトリ（既定は git のトップレベル）。`--root=<dir>` の形も使える |
-| `--exclude <pathspec>`            | run, check     | 走査から外すパス（git の pathspec）。複数指定できる                          |
-| `--results <json>`                | check          | 照合に使う Vitest の JSON 結果                                               |
-| `--format <text\|markdown\|json>` | diff           | 出力の形式（既定は text）                                                    |
-| `--allow-removed`                 | diff           | ストーリーの削除ではゲートを止めない                                         |
-| `-- <引数>`                       | run            | 後ろはすべて Vitest に渡し、oughta は解釈しない                              |
+| オプション                        | 使えるコマンド | 意味                                                                             |
+| --------------------------------- | -------------- | -------------------------------------------------------------------------------- |
+| `--strict`                        | run, check     | uncovered・not-run・skipped でもゲートを止める                                   |
+| `--json`                          | run, check     | レポートの JSON を標準出力に出す                                                 |
+| `--root <dir>`                    | run, check     | 対象のディレクトリ（既定は git のトップレベル）。`--root=<dir>` の形も使える     |
+| `--exclude <pathspec>`            | run, check     | 走査から外すパス（git の pathspec）。複数指定できる                              |
+| `--results <json>`                | run, check     | 照合に使う結果ファイル。複数指定できる。`run` では Vitest の結果に足して合わせる |
+| `--format <text\|markdown\|json>` | diff           | 出力の形式（既定は text）                                                        |
+| `--allow-removed`                 | diff           | ストーリーの削除ではゲートを止めない                                             |
+| `-- <引数>`                       | run            | 後ろはすべて Vitest に渡し、oughta は解釈しない                                  |
 
 知らないオプション、値のないオプション、コマンドに合わないオプションは終了コード 2。
 
@@ -99,22 +99,36 @@ passed から external への変更も悪化に数える。テストを外して
 
 ## 照合のしくみ
 
-テストを実行する前に、`covers()` / `pinsCurrent()` の呼び出しを TypeScript の AST から集める。skip されたテストも紐づけの対象にするため。囲んでいる `describe` / `it` のタイトルを外側から順に並べ、Vitest の JSON reporter の結果と、ファイルの実体のパス＋タイトルの配列で照合する。
+テストを実行する前に、`covers()` / `pinsCurrent()` の呼び出しを TypeScript の AST から集める。skip されたテストも紐づけの対象にするため。囲んでいる `describe` / `it` のタイトルを外側から順に並べ、テストランナーの結果と、ファイルの実体のパス＋タイトルの配列で照合する。
 
 - `it.each` / `test.for` / `describe.each` の `%s`・`$name` などと、テンプレート文字列の `${...}` は、何にでも合うものとして扱う。
 - `covers` / `pinsCurrent` を別名や名前空間で import しても拾う。
 - `covers()` と `pinsCurrent()` は実行時に何もしない。
+- Playwright の `test.describe` は describe として扱う。`test.step` やフックの中で `covers()` を呼んでも、囲んでいるテストに紐づく。
+- `it.fails`（Vitest）と `test.fail` / `describe.fail`（Playwright・e2e）は、仕様を満たさないことを期待するテストとして扱う。
+
+### 読める結果ファイル
+
+形式は中身から見分ける。
+
+| ランナー       | ファイル                                                             | 状態の読み替え                                                                                                        |
+| -------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Vitest         | `--reporter=json` の出力（`run` が書く `.oughta/results.json`）      | passed・failed はそのまま、それ以外は skipped                                                                         |
+| Playwright     | JSON reporter の出力（`PLAYWRIGHT_JSON_OUTPUT_NAME` などで書き出す） | expected・flaky は passed、unexpected は failed、skipped は skipped。プロジェクトごとの結果は、いちばん悪いものを採る |
+| e2e（e2e.com） | `.e2e/report.json`                                                   | passed・skipped はそのまま、timed-out・interrupted などは failed。ターゲットごとの結果は、いちばん悪いものを採る      |
+
+`test.fail` が期待どおり失敗したテストは、Playwright・e2e とも passed として書き出されるので、Vitest の `it.fails` と同じように扱える。Playwright と e2e の結果は、ファイルのパスが相対で書かれている。Playwright は結果の `config.rootDir`、e2e は結果ファイルの置き場所（`.e2e/` の親）か `--root` を基準に解決する。
 
 ### 探すファイル
 
 ファイルは `git ls-files` で探す（追跡済みのファイルと、無視されていない未追跡のファイル）。
 
 - ストーリー: `*.test-stories.{ts,mts,cts,tsx,js,mjs,cjs}`
-- テスト: `*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}` のうち、`covers` か `pinsCurrent` を含むもの
+- テスト: `*.{test,spec,e2e}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}` のうち、`covers` か `pinsCurrent` を含むもの
 
 ## 制約
 
 - git リポジトリの中でだけ動く。
 - ストーリーは `<import 名>.stories.<key>` か `<名前空間>.<export 名>.stories.<key>` の形で参照する。ストーリーファイルは相対パスで import する（パスの別名は解決しない）。
 - 変数だけを渡したテスト名（`it(name, ...)`）は照合できない。
-- Vitest 3 と 4 で動作を確かめている。
+- Vitest 3・4、Playwright 1.66、e2e 0.26 で動作を確かめている。

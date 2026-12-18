@@ -44,6 +44,7 @@
     "typescript": "^5.9.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "prettier": "^3.6.0",
     "vitest": "^4.0.0"

@@ -59,7 +59,7 @@ export const checkout = defineStories({
 
 ### Vitest の外で確かめるもの
 
-画面の見た目や手動の試験で確かめる項目は、`verifiedBy` に検証の手段（`'manual-qa'`・`'e2e'`・`'vrt'` など）を書く。テストが紐づいていなければ external として分母から外し、別に数える。実際に確かめている場所が分かっているものだけに付ける。
+Playwright や e2e（e2e.com）のテストで確かめる項目は、そのテストに `covers()` を付けて結果を読ませればよい（下の「Playwright・e2e のテストも数える」）。画面の見た目や手動の試験で確かめる項目は、`verifiedBy` に検証の手段（`'manual-qa'`・`'vrt'` など）を書く。テストが紐づいていなければ external として分母から外し、別に数える。実際に確かめている場所が分かっているものだけに付ける。
 
 ## テストを紐づける
 
@@ -97,6 +97,32 @@ oughta check            # 前回の結果で照合し直す
 - not-run: 今回の実行に含まれていない。部分実行なら想定どおり。
 - unknown: テスト名や describe の階層が変わって、紐づけがずれている可能性が高い。
 - failed: テストか実装を直す。
+
+### Playwright・e2e のテストも数える
+
+Playwright や e2e のテストにも、Vitest と同じように `covers()` を付けられる。結果ファイルを `--results` で渡すと、Vitest の結果と合わせて 1 つのレポートにする。
+
+```ts
+// checkout.spec.ts（Playwright）
+import { expect, test } from '@playwright/test'
+import { covers } from 'oughta'
+import { checkout } from './shop.test-stories.ts'
+
+test('remote islands cost 1,500', async ({ page }) => {
+  covers(checkout.stories.remoteSurcharge)
+  // ...
+})
+```
+
+```bash
+PLAYWRIGHT_JSON_OUTPUT_NAME=playwright-results.json npx playwright test --reporter=json
+npx e2e run   # .e2e/report.json を書く
+
+oughta run --results playwright-results.json --results .e2e/report.json
+```
+
+- 単体テストで確かめる計算と、画面を通して確かめる流れを、同じストーリーの一覧で数えられる。
+- e2e の `agent.act` が自己修復で通ったかどうかは、結果の状態には出ない（passed のまま）。
 
 ### JSON を使う
 

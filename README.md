@@ -120,6 +120,7 @@ When an existing test pins behavior that differs from the spec, you can record t
 ## Requirements and limitations
 
 - Vitest 3 or 4, Node.js 20 or later, and a git repository (files are found with `git ls-files`).
+- Results from Playwright (JSON reporter) and [e2e](https://e2e.com) (`.e2e/report.json`) can be matched too: pass them with `--results`, for example `oughta run --results playwright-results.json`, to count unit tests and end-to-end tests in one report.
 - Links are found statically from the TypeScript AST, so a test title passed as a plain variable (`it(name, ...)`) cannot be matched. Titles from `it.each`, `test.for`, `describe.each` and template literals are supported.
 - Story files must be imported with relative paths; path aliases are not resolved.
 
