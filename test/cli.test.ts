@@ -213,8 +213,7 @@ describe('引数', () => {
     [['check', '--root']],
     [['check', '--results', '--json']],
     [['check', '--json=1']],
-    // vitest のない fixture を root にして、誤って vitest が動いても再帰しないようにする
-    [['run', '--root', fixtureDir('clean'), '--results', 'x.json']],
+    [['diff', 'a.json', '--results', 'b.json']],
     [['nope']],
     [[]],
   ])('不正な引数 %j は終了コード 2', (args) => {

@@ -26,11 +26,12 @@ import {
   type ReportLike,
 } from './diff.ts'
 import { renderHtml } from './html.ts'
+import { loadResults } from './results.ts'
 import type { StoryGroup, VerifiedBy } from './index.ts'
 
 const USAGE = [
-  'usage: oughta run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [-- <vitest args>]',
-  '       oughta check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]',
+  'usage: oughta run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]... [-- <vitest args>]',
+  '       oughta check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]...',
   '       oughta diff  <base report.json> [<head report.json>] [--format text|markdown|json] [--allow-removed]',
 ].join('\n')
 
@@ -46,7 +47,8 @@ type Options = {
   json: boolean
   root?: string
   excludes: string[]
-  results?: string
+  /** 照合に使う結果ファイル。run では Vitest の結果に足して合わせる */
+  results: string[]
   vitestArgs: string[]
   /** diff 用 */
   reports: string[]
@@ -67,6 +69,7 @@ const parseArgs = (argv: string[]): Options => {
     strict: false,
     json: false,
     excludes: [],
+    results: [],
     vitestArgs,
     reports: [],
     format: 'text',
@@ -105,7 +108,7 @@ const parseArgs = (argv: string[]): Options => {
         o.excludes.push(value())
         break
       case '--results':
-        o.results = value()
+        o.results.push(value())
         break
       case '--format': {
         const f = value()
@@ -122,15 +125,13 @@ const parseArgs = (argv: string[]): Options => {
         else fail(`unknown option: ${arg}`)
     }
   }
-  if (o.cmd === 'run' && o.results !== undefined)
-    fail('--results is only for check')
   if (o.cmd === 'diff') {
     if (o.reports.length < 1 || o.reports.length > 2)
       fail('diff needs a base report and optionally a head report')
     if (
       o.strict ||
       o.json ||
-      o.results ||
+      o.results.length ||
       o.excludes.length ||
       vitestArgs.length
     )
@@ -294,6 +295,28 @@ const discover = async (problems: Problem[]): Promise<Discovered> => {
 // ---------- collect: covers() を静的に拾う ----------
 const TEST_FNS = new Set(['it', 'test'])
 const SUITE_FNS = new Set(['describe', 'suite'])
+// test.step やフックはタイトルに入らないので、囲んでいても数えない（Playwright・e2e）
+const NON_TITLE_MODIFIERS = [
+  'step',
+  'beforeEach',
+  'afterEach',
+  'beforeAll',
+  'afterAll',
+  'extend',
+  'use',
+]
+
+/** 呼び出しが describe（suite）か test か。どちらでもなければ undefined */
+const callKindOf = (expr: ts.Expression): 'suite' | 'test' | undefined => {
+  const root = calleeRoot(expr)
+  if (!root) return undefined
+  if (SUITE_FNS.has(root)) return 'suite'
+  if (!TEST_FNS.has(root)) return undefined
+  // Playwright の test.describe(...)
+  if (hasModifier(expr, 'describe')) return 'suite'
+  if (NON_TITLE_MODIFIERS.some((m) => hasModifier(expr, m))) return undefined
+  return 'test'
+}
 
 const calleeRoot = (expr: ts.Expression): string | undefined => {
   if (ts.isIdentifier(expr)) return expr.text
@@ -363,7 +386,9 @@ const FN_KINDS: Record<string, Link['kind']> = {
 const collectLinks = (stories: Discovered, problems: Problem[]) => {
   const links = new Map<string, Link[]>() // story id -> links
   const testFiles = gitFiles(
-    ...['test', 'spec'].flatMap((k) => TEST_EXTS.map((e) => `*.${k}${e}`)),
+    ...['test', 'spec', 'e2e'].flatMap((k) =>
+      TEST_EXTS.map((e) => `*.${k}${e}`),
+    ),
   ).filter((f) => /\b(covers|pinsCurrent)\b/.test(readFileSync(f, 'utf8')))
   for (const file of testFiles) {
     const src = ts.createSourceFile(
@@ -461,12 +486,15 @@ const collectLinks = (stories: Discovered, problems: Problem[]) => {
         let dynamic = false
         for (let p: ts.Node | undefined = node.parent; p; p = p.parent) {
           if (!ts.isCallExpression(p)) continue
-          const root = calleeRoot(p.expression)
-          if (!root || (!TEST_FNS.has(root) && !SUITE_FNS.has(root))) continue
-          if (TEST_FNS.has(root)) {
-            inTest = true
-            if (hasModifier(p.expression, 'fails')) expectsFail = true
-          }
+          const enclosing = callKindOf(p.expression)
+          if (!enclosing) continue
+          if (enclosing === 'test') inTest = true
+          // Vitest の it.fails、Playwright・e2e の test.fail / describe.fail
+          if (
+            hasModifier(p.expression, 'fails') ||
+            hasModifier(p.expression, 'fail')
+          )
+            expectsFail = true
           const t = titleOf(p)
           if (t === undefined) dynamic = true
           titles.unshift(t ?? { text: '<dynamic>' })
@@ -525,38 +553,29 @@ const collectLinks = (stories: Discovered, problems: Problem[]) => {
 }
 
 // ---------- join: 実行結果と照合 ----------
-type VitestJson = {
-  testResults: {
-    name: string
-    assertionResults: {
-      fullName: string
-      ancestorTitles: string[]
-      title: string
-      status: string
-    }[]
-  }[]
-}
-
 const PRIORITY: Status[] = ['unknown', 'failed', 'not-run', 'skipped', 'passed']
 
-const join = async (resultsPath: string) => {
+const join = async (resultsPaths: string[]) => {
   const problems: Problem[] = []
   const discovered = await discover(problems)
   const links = collectLinks(discovered, problems)
-  const results: VitestJson = JSON.parse(readFileSync(resultsPath, 'utf8'))
+  const sets = resultsPaths.map((f) => {
+    try {
+      return loadResults(f, ROOT)
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error))
+      process.exit(2)
+    }
+  })
 
   type Result = { names: string[]; key: string; status: string }
   const byFile = new Map<string, Result[]>()
   let totalTests = 0
-  for (const r of results.testResults) {
-    const file = realPath(r.name)
-    const list = byFile.get(file) ?? []
-    for (const a of r.assertionResults) {
-      const names = [...a.ancestorTitles, a.title]
-      list.push({ names, key: nameKey(names), status: a.status })
-      totalTests++
-    }
-    byFile.set(file, list)
+  for (const t of sets.flatMap((set) => set.tests)) {
+    const list = byFile.get(t.file) ?? []
+    list.push({ names: t.names, key: nameKey(t.names), status: t.status })
+    byFile.set(t.file, list)
+    totalTests++
   }
   // 合う結果が複数あるとき（同名のテスト、it.each の各行）は、いちばん悪い結果を採る
   const rank = (status: string) =>
@@ -677,7 +696,15 @@ const join = async (resultsPath: string) => {
   return {
     version: 1,
     generatedAt: new Date().toISOString(),
-    run: { testFiles: results.testResults.length, tests: totalTests },
+    run: {
+      testFiles: byFile.size,
+      tests: totalTests,
+      sources: sets.map((set) => ({
+        runner: set.runner,
+        file: path.relative(ROOT, path.resolve(set.source)),
+        tests: set.tests.length,
+      })),
+    },
     summary: {
       stories: stories.length,
       byStatus: Object.fromEntries(
@@ -791,7 +818,10 @@ const runDiff = () => {
 
 const main = async () => {
   if (opts.cmd === 'diff') runDiff()
-  const resultsPath = opts.results ? path.resolve(opts.results) : RESULTS
+  const extra = opts.results.map((f) => path.resolve(f))
+  // run は Vitest の結果に --results の結果を足す。check は --results がなければ前回の Vitest の結果を使う
+  const resultsPaths =
+    opts.cmd === 'run' ? [RESULTS, ...extra] : extra.length ? extra : [RESULTS]
 
   mkdirSync(OUT_DIR, { recursive: true })
   let vitestFailed = false
@@ -822,12 +852,14 @@ const main = async () => {
     }
     vitestFailed = r.status !== 0
   }
-  if (!existsSync(resultsPath)) {
-    console.error(`results file not found: ${resultsPath}`)
-    process.exit(2)
+  for (const f of resultsPaths) {
+    if (!existsSync(f)) {
+      console.error(`results file not found: ${f}`)
+      process.exit(2)
+    }
   }
 
-  const report = await join(resultsPath)
+  const report = await join(resultsPaths)
   const b = report.summary.byStatus as Record<Status, number>
   const bad =
     vitestFailed ||
