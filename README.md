@@ -4,7 +4,7 @@ Specification coverage for Vitest. Declare the behaviors your code ought to have
 
 Code coverage counts the code your tests ran. oughta counts the behaviors you promised: each behavior (a "story") is listed up front, so one with no test shows up as `uncovered` instead of disappearing from the numbers. The name comes from _ought to_.
 
-> **Status: experimental.** Not published to npm yet. Works with Vitest 3 and 4. Requires Node.js 20 or later (tested on 24).
+> **Status: experimental.** Not published to npm yet. Works with Vitest 3, 4 and 5. Requires Node.js 20 or later (tested on 24).
 
 ## Quick start
 
@@ -119,7 +119,7 @@ When an existing test pins behavior that differs from the spec, you can record t
 
 ## Requirements and limitations
 
-- Vitest 3 or 4, Node.js 20 or later, and a git repository (files are found with `git ls-files`).
+- Vitest 3, 4 or 5, Node.js 20 or later, and a git repository (files are found with `git ls-files`).
 - Results from Playwright (JSON reporter) and [e2e](https://e2e.com) (`.e2e/report.json`) can be matched too: pass them with `--results`, for example `oughta run --results playwright-results.json`, to count unit tests and end-to-end tests in one report.
 - Links are found statically from the TypeScript AST, so a test title passed as a plain variable (`it(name, ...)`) cannot be matched. Titles from `it.each`, `test.for`, `describe.each` and template literals are supported.
 - Story files must be imported with relative paths; path aliases are not resolved.
