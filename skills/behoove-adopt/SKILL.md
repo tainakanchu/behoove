@@ -1,20 +1,20 @@
 ---
-name: oughta-adopt
+name: behoove-adopt
 license: MIT
-description: Adopt oughta (specification coverage for Vitest) in an existing TypeScript project. Writes stories for the behaviors an area must guarantee, links existing tests with covers(), runs oughta, and works through uncovered, unknown and known-deviation results. Use when asked to set up oughta, write test stories, measure spec coverage, or link tests to specifications.
+description: Adopt behoove (specification coverage for Vitest) in an existing TypeScript project. Writes stories for the behaviors an area must guarantee, links existing tests with covers(), runs behoove, and works through uncovered, unknown and known-deviation results. Use when asked to set up behoove, write test stories, measure spec coverage, or link tests to specifications.
 ---
 
-# Adopt oughta
+# Adopt behoove
 
-oughta lists the behaviors a project must guarantee ("stories") and reports which ones are verified by Vitest tests. Most of the work is reading the code and writing good stories, not configuring the tool. This skill walks through adopting it for one area of a project.
+behoove lists the behaviors a project must guarantee ("stories") and reports which ones are verified by Vitest tests. Most of the work is reading the code and writing good stories, not configuring the tool. This skill walks through adopting it for one area of a project.
 
-Reference: https://github.com/tainakanchu/oughta (README, `docs/guide.md`, `docs/reference.md`).
+Reference: https://github.com/tainakanchu/behoove (README, `docs/guide.md`, `docs/reference.md`).
 
 ## Before you start
 
 - The project must be in a git repository and use Vitest 3 or 4.
-- Install oughta as a dev dependency with the project's package manager, for example `pnpm add -D oughta`.
-- Add `.oughta/` to `.gitignore`.
+- Install behoove as a dev dependency with the project's package manager, for example `pnpm add -D behoove`.
+- Add `.behoove/` to `.gitignore`.
 
 ## 1. Pick one area
 
@@ -25,7 +25,7 @@ Ask the user which area to start with, or propose one. Prefer a feature being bu
 Create a `*.test-stories.ts` file for the area. Read the code, any specs or issues the user points to, and the existing test names.
 
 ```ts
-import { defineStories } from 'oughta'
+import { defineStories } from 'behoove'
 
 export const checkout = defineStories({
   id: 'checkout',
@@ -52,7 +52,7 @@ export const checkout = defineStories({
 Add one `covers()` call at the top of each test that verifies a story. Do not change the test's assertions.
 
 ```ts
-import { covers } from 'oughta'
+import { covers } from 'behoove'
 import { checkout } from './shop.test-stories.ts'
 
 it('remote islands cost 1,500', () => {
@@ -67,16 +67,16 @@ it('remote islands cost 1,500', () => {
 
 ## 4. Run and work through the results
 
-Run `pnpm exec oughta run` (add `-- <vitest args>` to pass arguments to Vitest) and read the table.
+Run `pnpm exec behoove run` (add `-- <vitest args>` to pass arguments to Vitest) and read the table.
 
-| Status | What to do |
-| --- | --- |
-| passed | Check that the linked tests really exercise the story, including its boundaries. Passed only means the linked tests passed. |
-| uncovered | Write a test for the story, or ask the user whether it is verified elsewhere. |
-| unknown | The linked test was not found in the results. Check the test title and describe nesting. |
-| not-run | The test file was not part of this run. Expected for a partial run. |
-| failed | A linked test fails. Report it; do not weaken the assertion to make it pass. |
-| problem codes | See `docs/reference.md`. `unknown-story` usually means a typo in the story key. |
+| Status        | What to do                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| passed        | Check that the linked tests really exercise the story, including its boundaries. Passed only means the linked tests passed. |
+| uncovered     | Write a test for the story, or ask the user whether it is verified elsewhere.                                               |
+| unknown       | The linked test was not found in the results. Check the test title and describe nesting.                                    |
+| not-run       | The test file was not part of this run. Expected for a partial run.                                                         |
+| failed        | A linked test fails. Report it; do not weaken the assertion to make it pass.                                                |
+| problem codes | See `docs/reference.md`. `unknown-story` usually means a typo in the story key.                                             |
 
 Do not delete stories, change `verifiedBy`, or skip tests to make the numbers look better. If a story is wrong, say so and ask the user.
 
@@ -99,4 +99,4 @@ Summarize for the user:
 - the questions you could not answer from the code, with the file and line that raised each one
 - deviations you recorded
 
-Suggest adding `oughta run` to CI only after the area's stories are in place; see `docs/ci.md`.
+Suggest adding `behoove run` to CI only after the area's stories are in place; see `docs/ci.md`.
