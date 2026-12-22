@@ -4,7 +4,7 @@
 pnpm install
 pnpm test        # unit tests, an end-to-end test that runs real Vitest, and the example
 pnpm typecheck
-pnpm stories     # run oughta against this repository's example
+pnpm stories     # run behoove against this repository's example
 pnpm build       # emit JavaScript and type definitions to dist/
 ```
 
@@ -20,4 +20,4 @@ Releases are published to npm from GitHub Actions with [trusted publishing](http
 2. Create a GitHub Release with the tag `v<version>` targeting `main`.
 3. The [Release workflow](./.github/workflows/release.yml) checks that the tag matches `package.json`, runs the tests, builds `dist/` and runs `npm publish`.
 
-npm only lets you add a trusted publisher to a package that already exists, so the very first version has to be published by hand (`npm publish --access public` from a clean checkout of `main`). After that, add a trusted publisher on the package's settings page on npmjs.com with the repository `tainakanchu/oughta` and the workflow file `release.yml`. A new trusted publisher expires if it is not used for a successful publish within 2 days, so add it right before the next release.
+npm only lets you add a trusted publisher to a package that already exists, so the very first version has to be published by hand (`npm publish --access public` from a clean checkout of `main`). After that, add a trusted publisher on the package's settings page on npmjs.com with the repository `tainakanchu/behoove` and the workflow file `release.yml`. A new trusted publisher expires if it is not used for a successful publish within 2 days, so add it right before the next release.

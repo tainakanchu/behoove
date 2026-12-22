@@ -5,6 +5,6 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: '.',
   // 失敗したテストの成果物をリポジトリに残さない
-  outputDir: path.join(tmpdir(), 'oughta-playwright-results'),
+  outputDir: path.join(tmpdir(), 'behoove-playwright-results'),
   reporter: [['json']],
 })

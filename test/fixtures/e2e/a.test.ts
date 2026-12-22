@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 import { covers as c, pinsCurrent } from '../../../src/index.ts'
-import * as oughta from '../../../src/index.ts'
+import * as behoove from '../../../src/index.ts'
 import { e2e } from './e2e.test-stories.ts'
 import * as S from './e2e.test-stories.ts'
 import group from './e2e.test-stories.ts'
@@ -21,7 +21,7 @@ it.each([1, 2])('array %s', (n) => {
 })
 
 it.each([{ name: 'a' }, { name: 'b' }])('object $name', ({ name }) => {
-  oughta.covers(e2e.stories.eachObject)
+  behoove.covers(e2e.stories.eachObject)
   expect(name).toBeTruthy()
 })
 

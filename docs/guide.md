@@ -7,7 +7,7 @@
 1. 新しく作る機能か、仕様がはっきりしている領域を 1 つ選ぶ。全体に一度に入れる必要はない。
 2. その領域の `*.test-stories.ts` を書く。
 3. 既存のテストに `covers()` を 1 行ずつ足す。テストの本体は変えない。
-4. `oughta run` で照合し、uncovered のストーリーにテストを足す。
+4. `behoove run` で照合し、uncovered のストーリーにテストを足す。
 
 ゲートは最初から止める必要はない。はじめは `--strict` を付けずに流し、結果を読むだけにする。uncovered や not-run が気にならなくなったら `--strict` を足す。
 
@@ -17,7 +17,7 @@
 
 ```ts
 // examples/shop/shop.test-stories.ts
-import { defineStories } from 'oughta'
+import { defineStories } from 'behoove'
 
 export const checkout = defineStories({
   id: 'checkout',
@@ -50,7 +50,7 @@ export const checkout = defineStories({
 ### ID
 
 - ストーリーの ID は `<group の id>.<キー>`（例: `checkout.remoteSurcharge`）。title を変えても ID は変わらない。
-- `oughta diff` は ID で前後を対応させる。キーを変えると、削除と追加として扱われる。
+- `behoove diff` は ID で前後を対応させる。キーを変えると、削除と追加として扱われる。
 - グループの `id` は、リポジトリ全体で重ならないようにする（重なると duplicate-id）。
 
 ### 置き場所
@@ -67,7 +67,7 @@ Playwright や e2e（e2e.com）のテストで確かめる項目は、そのテ�
 
 ```ts
 import { expect, it } from 'vitest'
-import { covers } from 'oughta'
+import { covers } from 'behoove'
 import { checkout } from './shop.test-stories.ts'
 import { shippingFee } from './shop.ts'
 
@@ -86,12 +86,12 @@ it('remote islands cost 1,500', () => {
 ## 実行して結果を読む
 
 ```bash
-oughta run              # vitest を実行して照合する
-oughta run -- src/cart  # vitest に引数を渡す（ほかのストーリーは not-run になる）
-oughta check            # 前回の結果で照合し直す
+behoove run              # vitest を実行して照合する
+behoove run -- src/cart  # vitest に引数を渡す（ほかのストーリーは not-run になる）
+behoove check            # 前回の結果で照合し直す
 ```
 
-結果は端末に表で出し、`.oughta/report.json` と `.oughta/report.html` にも書き出す。
+結果は端末に表で出し、`.behoove/report.json` と `.behoove/report.html` にも書き出す。
 
 - uncovered: テストを足す。
 - not-run: 今回の実行に含まれていない。部分実行なら想定どおり。
@@ -105,7 +105,7 @@ Playwright や e2e のテストにも、Vitest と同じように `covers()` を
 ```ts
 // checkout.spec.ts（Playwright）
 import { expect, test } from '@playwright/test'
-import { covers } from 'oughta'
+import { covers } from 'behoove'
 import { checkout } from './shop.test-stories.ts'
 
 test('remote islands cost 1,500', async ({ page }) => {
@@ -118,7 +118,7 @@ test('remote islands cost 1,500', async ({ page }) => {
 PLAYWRIGHT_JSON_OUTPUT_NAME=playwright-results.json npx playwright test --reporter=json
 npx e2e run   # .e2e/report.json を書く
 
-oughta run --results playwright-results.json --results .e2e/report.json
+behoove run --results playwright-results.json --results .e2e/report.json
 ```
 
 - 単体テストで確かめる計算と、画面を通して確かめる流れを、同じストーリーの一覧で数えられる。
@@ -129,7 +129,7 @@ oughta run --results playwright-results.json --results .e2e/report.json
 `--json` で同じレポートを標準出力に出せる。たとえば uncovered のストーリーだけを取り出して、テストを足す作業の一覧にできる。
 
 ```bash
-oughta check --json | jq '.stories[] | select(.status == "uncovered") | {id, title}'
+behoove check --json | jq '.stories[] | select(.status == "uncovered") | {id, title}'
 ```
 
 ## 既知の仕様相違を書く
