@@ -108,7 +108,7 @@ export const renderHtml = (report: HtmlReport, gateFailed: boolean) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>oughta report</title>
+<title>behoove report</title>
 <style>
 :root{color-scheme:light dark;--fg:#1d1d1b;--bg:#fbfaf7;--muted:#6b675f;--rule:#e2ddd2;--code:#efebe2}
 @media (prefers-color-scheme:dark){:root{--fg:#e9e6dd;--bg:#171716;--muted:#a19c90;--rule:#33322f;--code:#2a2926}}
@@ -138,7 +138,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </head>
 <body>
 <main>
-<h1>oughta report</h1>
+<h1>behoove report</h1>
 <div class="muted">${esc(report.generatedAt)} · ${report.run.testFiles} test files / ${report.run.tests} tests, ${m.unlinkedTestsInRun} not linked to any story</div>
 <div class="summary"><span class="gate">gate: ${gateFailed ? 'FAIL' : 'OK'}</span> ${counts}</div>
 <div>linked ${esc(m.linkRate)} · passed ${esc(m.passRate)} <span class="muted">(excluding external)</span></div>

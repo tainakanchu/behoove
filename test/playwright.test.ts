@@ -13,7 +13,7 @@ const playwrightCli = createRequire(import.meta.url).resolve(
 
 it('実際の Playwright の結果と照合できる', { timeout: 120_000 }, () => {
   const results = path.join(
-    mkdtempSync(path.join(tmpdir(), 'oughta-')),
+    mkdtempSync(path.join(tmpdir(), 'behoove-')),
     'results.json',
   )
   spawnSync(process.execPath, [playwrightCli, 'test'], {

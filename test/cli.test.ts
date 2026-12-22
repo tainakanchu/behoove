@@ -32,7 +32,7 @@ const groupEntries = (statuses: Record<string, string>): Entry[] =>
 const cli = runCli
 
 const writeResults = (json: unknown) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'oughta-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'behoove-'))
   const file = path.join(dir, 'results.json')
   writeFileSync(file, JSON.stringify(json))
   return file
@@ -146,7 +146,7 @@ describe('照合', () => {
     () => {
       const fixture = fixtureDir('clean')
       const link = path.join(
-        mkdtempSync(path.join(tmpdir(), 'oughta-')),
+        mkdtempSync(path.join(tmpdir(), 'behoove-')),
         'link',
       )
       symlinkSync(fixture, link)
@@ -259,7 +259,7 @@ describe('HTML レポート', () => {
   it('check で report.html を書き出す', () => {
     check(base)
     const html = readFileSync(
-      path.join(fixtureDir('basic'), '.oughta/report.html'),
+      path.join(fixtureDir('basic'), '.behoove/report.html'),
       'utf8',
     )
     expect(html).toContain('gate: FAIL')

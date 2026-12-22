@@ -91,7 +91,7 @@ it('結果ファイルの形式を中身から見分ける', () => {
 })
 
 it('Playwright の結果を、describe の入れ子とファイルの実体パスに読み替える', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'oughta-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'behoove-'))
   const set = loadResults(write(dir, 'results.json', playwrightJson), dir)
   expect(set.runner).toBe('playwright')
   expect(set.tests.map((t) => [t.names.join(' > '), t.status])).toEqual([
@@ -106,7 +106,7 @@ it('Playwright の結果を、describe の入れ子とファイルの実体パ�
 
 it('e2e の report.json の相対パスを、.e2e/ の親か root を基準に解決し、timed-out を失敗とみなす', () => {
   const set = loadResults(
-    write(mkdtempSync(path.join(tmpdir(), 'oughta-')), 'x.json', e2eJson),
+    write(mkdtempSync(path.join(tmpdir(), 'behoove-')), 'x.json', e2eJson),
     fixture,
   )
   expect(set.runner).toBe('e2e')
@@ -120,14 +120,14 @@ it('e2e の report.json の相対パスを、.e2e/ の親か root を基準に�
 })
 
 it('知らない形式は、どの形式を受け付けるかを示して止まる', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'oughta-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'behoove-'))
   expect(() => loadResults(write(dir, 'x.json', { foo: 1 }), dir)).toThrow(
     /unknown results format/,
   )
 })
 
 it('Playwright と e2e の結果を 1 回の照合でまとめ、test.step や test.fail も扱う', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'oughta-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'behoove-'))
   const r = runCli(
     'check',
     '--root',

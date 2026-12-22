@@ -5,16 +5,16 @@ CLI のコマンドとオプション、ストーリーの状態、ゲートの�
 ## コマンド
 
 ```bash
-oughta run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]... [-- <vitest の引数>]
-oughta check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]...
-oughta diff  <base の report.json> [<head の report.json>] [--format text|markdown|json] [--allow-removed]
+behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]... [-- <vitest の引数>]
+behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]...
+behoove diff  <base の report.json> [<head の report.json>] [--format text|markdown|json] [--allow-removed]
 ```
 
 | コマンド | すること                                                                                                                                  |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `run`    | Vitest を JSON reporter つきで実行し、結果とストーリーを照合する。実行前に前回の結果を消す。Vitest が結果を書かなかったときは終了コード 2 |
-| `check`  | テストは実行せず、`--results` の結果（省くと前回の `.oughta/results.json`）と照合し直す                                                   |
-| `diff`   | 2 つのレポートを比べる。2 つ目を省くと `.oughta/report.json` と比べる                                                                     |
+| `check`  | テストは実行せず、`--results` の結果（省くと前回の `.behoove/results.json`）と照合し直す                                                  |
+| `diff`   | 2 つのレポートを比べる。2 つ目を省くと `.behoove/report.json` と比べる                                                                    |
 
 `run` と `check` の使い分け: Vitest を流すなら `run`。ストーリーだけを書き換えたときや、別に作った結果ファイル（Playwright・e2e など）だけで照合するときは `check`。
 
@@ -29,19 +29,19 @@ oughta diff  <base の report.json> [<head の report.json>] [--format text|mark
 | `--results <json>`                | run, check     | 照合に使う結果ファイル。複数指定できる。`run` では Vitest の結果に足して合わせる |
 | `--format <text\|markdown\|json>` | diff           | 出力の形式（既定は text）                                                        |
 | `--allow-removed`                 | diff           | ストーリーの削除ではゲートを止めない                                             |
-| `-- <引数>`                       | run            | 後ろはすべて Vitest に渡し、oughta は解釈しない                                  |
+| `-- <引数>`                       | run            | 後ろはすべて Vitest に渡し、behoove は解釈しない                                 |
 
 知らないオプション、値のないオプション、コマンドに合わないオプションは終了コード 2。
 
 ### 出力
 
-| ファイル               | 中身                                                    |
-| ---------------------- | ------------------------------------------------------- |
-| `.oughta/results.json` | `run` が書く Vitest の JSON 結果                        |
-| `.oughta/report.json`  | 照合の結果。`diff` の入力になる                         |
-| `.oughta/report.html`  | 同じ結果の静的 HTML。スクリプトも外部ファイルも使わない |
+| ファイル                | 中身                                                    |
+| ----------------------- | ------------------------------------------------------- |
+| `.behoove/results.json` | `run` が書く Vitest の JSON 結果                        |
+| `.behoove/report.json`  | 照合の結果。`diff` の入力になる                         |
+| `.behoove/report.html`  | 同じ結果の静的 HTML。スクリプトも外部ファイルも使わない |
 
-`.oughta/` は `--root` の下にできる。`.gitignore` に入れておく。
+`.behoove/` は `--root` の下にできる。`.gitignore` に入れておく。
 
 ## ストーリーの状態
 
@@ -113,7 +113,7 @@ passed から external への変更も悪化に数える。テストを外して
 
 | ランナー       | ファイル                                                             | 状態の読み替え                                                                                                        |
 | -------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Vitest         | `--reporter=json` の出力（`run` が書く `.oughta/results.json`）      | passed・failed はそのまま、それ以外は skipped                                                                         |
+| Vitest         | `--reporter=json` の出力（`run` が書く `.behoove/results.json`）     | passed・failed はそのまま、それ以外は skipped                                                                         |
 | Playwright     | JSON reporter の出力（`PLAYWRIGHT_JSON_OUTPUT_NAME` などで書き出す） | expected・flaky は passed、unexpected は failed、skipped は skipped。プロジェクトごとの結果は、いちばん悪いものを採る |
 | e2e（e2e.com） | `.e2e/report.json`                                                   | passed・skipped はそのまま、timed-out・interrupted などは failed。ターゲットごとの結果は、いちばん悪いものを採る      |
 

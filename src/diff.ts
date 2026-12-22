@@ -135,7 +135,7 @@ export const formatDiffText = (d: Diff) => {
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ')
 
 export const formatDiffMarkdown = (d: Diff) => {
-  const out: string[] = ['### oughta: spec changes', '']
+  const out: string[] = ['### behoove: spec changes', '']
   const table = (title: string, head: string[], rows: string[][]) => {
     if (!rows.length) return
     out.push(`**${title}** (${rows.length})`, '')

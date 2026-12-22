@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 使い方:
-//   oughta run [--strict] [--json] [-- <vitest の引数>]   vitest を実行してから照合
-//   oughta check [--strict] [--json] [--results <json>]  保存済みの結果で照合
+//   behoove run [--strict] [--json] [-- <vitest の引数>]   vitest を実行してから照合
+//   behoove check [--strict] [--json] [--results <json>]  保存済みの結果で照合
 // --root <dir> で対象のディレクトリを指定する（既定は git のトップレベル）
 // --exclude <pathspec> で走査から外すパスを指定する（複数可）
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -30,9 +30,9 @@ import { loadResults } from './results.ts'
 import type { StoryGroup, VerifiedBy } from './index.ts'
 
 const USAGE = [
-  'usage: oughta run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]... [-- <vitest args>]',
-  '       oughta check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]...',
-  '       oughta diff  <base report.json> [<head report.json>] [--format text|markdown|json] [--allow-removed]',
+  'usage: behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]... [-- <vitest args>]',
+  '       behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]...',
+  '       behoove diff  <base report.json> [<head report.json>] [--format text|markdown|json] [--allow-removed]',
 ].join('\n')
 
 function fail(message: string): never {
@@ -163,7 +163,7 @@ const ROOT = (() => {
   if (!existsSync(root)) fail(`--root does not exist: ${root}`)
   return realpathSync(root)
 })()
-const OUT_DIR = path.join(ROOT, '.oughta')
+const OUT_DIR = path.join(ROOT, '.behoove')
 const RESULTS = path.join(OUT_DIR, 'results.json')
 const REPORT = path.join(OUT_DIR, 'report.json')
 const REPORT_HTML = path.join(OUT_DIR, 'report.html')
@@ -238,7 +238,7 @@ const gitFiles = (...patterns: string[]) => {
     )
   } catch {
     console.error(
-      `not a git repository: ${ROOT} (oughta finds files with git ls-files)`,
+      `not a git repository: ${ROOT} (behoove finds files with git ls-files)`,
     )
     process.exit(2)
   }

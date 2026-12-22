@@ -73,7 +73,7 @@ it('テキストと Markdown で同じ件数を出す', () => {
 })
 
 it('CLI は悪化があると終了コード 1 を返す', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'oughta-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'behoove-'))
   const write = (name: string, json: unknown) => {
     const f = path.join(dir, name)
     writeFileSync(f, JSON.stringify(json))
