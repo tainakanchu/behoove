@@ -16,7 +16,7 @@ import {
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { tsImport } from 'tsx/esm/api'
+import { createJiti } from 'jiti'
 import ts from 'typescript'
 import {
   diffFails,
@@ -258,20 +258,51 @@ type Discovered = {
   unique: { group: StoryGroup; source: string }[]
 }
 
+const isGroup = (value: unknown): value is StoryGroup => {
+  const g = value as StoryGroup | null | undefined
+  return !!g && typeof g === 'object' && typeof g.id === 'string' && !!g.stories
+}
+
+/** ストーリーファイルを読み込む関数を作る。tsconfig.json は、実行したディレクトリから上に探す */
+const createStoryLoader = () => {
+  const tsconfig = ts.findConfigFile(process.cwd(), ts.sys.fileExists)
+  const { jsx, jsxImportSource, jsxFactory, jsxFragmentFactory } = tsconfig
+    ? ts.parseJsonConfigFileContent(
+        ts.readConfigFile(tsconfig, ts.sys.readFile).config,
+        // 使うのは compilerOptions だけなので、対象のファイルは列挙しない
+        { ...ts.sys, readDirectory: () => [] },
+        path.dirname(tsconfig),
+      ).options
+    : ({} as ts.CompilerOptions)
+  const jiti = createJiti(import.meta.url, {
+    // 変換した結果をディスク（node_modules/.cache や一時ディレクトリ）に残さない
+    fsCache: false,
+    // 既定の true だと、default export の中身を混ぜた Proxy が返り、export の一覧が実際とずれる
+    interopDefault: false,
+    tsconfigPaths: tsconfig ?? false,
+    jsx:
+      jsx === ts.JsxEmit.ReactJSX || jsx === ts.JsxEmit.ReactJSXDev
+        ? { runtime: 'automatic', importSource: jsxImportSource }
+        : { pragma: jsxFactory, pragmaFrag: jsxFragmentFactory },
+  })
+  return async (file: string): Promise<Record<string, unknown>> => {
+    const mod = await jiti.import<Record<string, unknown>>(
+      pathToFileURL(file).href,
+    )
+    // CommonJS の `export =` / `module.exports =` でグループを直接書き出したもの
+    return isGroup(mod) ? { default: mod } : mod
+  }
+}
+
 const discover = async (problems: Problem[]): Promise<Discovered> => {
   const byKey = new Map<string, StoryGroup>()
   const unique: Discovered['unique'] = []
   const seenGroups = new Set<StoryGroup>()
   const seenIds = new Map<string, string>()
+  const loadStories = createStoryLoader()
   for (const file of gitFiles(...STORY_EXTS.map((e) => `*.test-stories${e}`))) {
-    const mod = (await tsImport(
-      pathToFileURL(file).href,
-      import.meta.url,
-    )) as Record<string, unknown>
-    for (const [name, value] of Object.entries(mod)) {
-      const g = value as StoryGroup
-      if (!g || typeof g !== 'object' || typeof g.id !== 'string' || !g.stories)
-        continue
+    for (const [name, g] of Object.entries(await loadStories(file))) {
+      if (!isGroup(g)) continue
       byKey.set(`${file}#${name}`, g)
       if (seenGroups.has(g)) continue
       seenGroups.add(g)
