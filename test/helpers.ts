@@ -28,3 +28,28 @@ export const tempFiles = (files: Record<string, string>) => {
   }
   return root
 }
+
+/** cargo test の、実行ファイル 1 つ分の出力を作る。results は `test ` の後ろの名前 -> 状態 */
+export const cargoLog = (
+  running: string,
+  results: Record<string, string>,
+  filtered = 0,
+) => {
+  const names = Object.keys(results)
+  const count = (status: string) =>
+    names.filter((n) => results[n].startsWith(status)).length
+  const failed = names
+    .filter((n) => results[n] === 'FAILED')
+    .map((n) => `    ${n.replace(' - should panic', '')}`)
+  return [
+    `     Running ${running}`,
+    '',
+    `running ${names.length} ${names.length === 1 ? 'test' : 'tests'}`,
+    ...names.map((n) => `test ${n} ... ${results[n]}`),
+    '',
+    ...(failed.length ? ['failures:', '', 'failures:', ...failed, ''] : []),
+    `test result: ${failed.length ? 'FAILED' : 'ok'}. ${count('ok')} passed; ${failed.length} failed; ${count('ignored')} ignored; 0 measured; ${filtered} filtered out; finished in 0.00s`,
+    '',
+    '',
+  ].join('\n')
+}

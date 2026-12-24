@@ -59,7 +59,7 @@ export const checkout = defineStories({
 
 ### Vitest の外で確かめるもの
 
-Playwright や e2e（e2e.com）のテストで確かめる項目は、そのテストに `covers()` を付けて結果を読ませればよい（下の「Playwright・e2e のテストも数える」）。画面の見た目や手動の試験で確かめる項目は、`verifiedBy` に検証の手段（`'manual-qa'`・`'vrt'` など）を書く。テストが紐づいていなければ external として分母から外し、別に数える。実際に確かめている場所が分かっているものだけに付ける。
+Playwright や e2e（e2e.com）のテストで確かめる項目は、そのテストに `covers()` を付けて結果を読ませればよい（下の「Playwright・e2e のテストも数える」）。Rust のテストも紐づけられる（下の「Rust のテストも数える」）。画面の見た目や手動の試験で確かめる項目は、`verifiedBy` に検証の手段（`'manual-qa'`・`'vrt'` など）を書く。テストが紐づいていなければ external として分母から外し、別に数える。実際に確かめている場所が分かっているものだけに付ける。
 
 ## テストを紐づける
 
@@ -124,6 +124,43 @@ behoove run --results playwright-results.json --results .e2e/report.json
 - 単体テストで確かめる計算と、画面を通して確かめる流れを、同じストーリーの一覧で数えられる。
 - e2e の `agent.act` が自己修復で通ったかどうかは、結果の状態には出ない（passed のまま）。
 
+### Rust のテストも数える
+
+`cargo test` で動かすテストも、同じストーリーに紐づけられる。テスト関数のすぐ上か本体の中に、ストーリーの ID を行コメントで書く。
+
+```rust
+// covers: checkout.remoteSurcharge
+#[test]
+fn remote_islands_cost_1500() {
+    assert_eq!(shipping_fee(1000, Region::Remote), 1500);
+}
+
+#[tokio::test]
+async fn rejects_out_of_range_quantities() {
+    // covers: checkout.quantityRange, checkout.emptyCartCannotCheckout
+    // ...
+}
+```
+
+- 複数の ID はカンマで区切る。1 行に収まらなければ、`// covers:` の行を分ける。
+- 属性やほかのコメントの前後どちらに書いてもよい。`///` の行に書いてもよい。ただし、テスト関数との間に空行を入れない。
+- `pub` や `async` と `fn` の間には書かない。rustfmt がコメントを消す。
+- コメントなので、ID を打ち間違えてもコンパイルは通る。behoove が unknown-story で知らせる。
+
+`cargo test` の出力を stderr も合わせて保存し、`--results` で渡す。behoove は cargo を起動しない。
+
+```bash
+mkdir -p .behoove
+cargo test --no-fail-fast 2>&1 | tee .behoove/cargo-test.txt
+behoove run --results .behoove/cargo-test.txt
+```
+
+- `Cargo.toml` がサブディレクトリにあるときは、そこで cargo を動かし、記録はリポジトリの直下に保存する: `(cd src-tauri && cargo test --no-fail-fast 2>&1) | tee .behoove/cargo-test.txt`
+- どのファイルのテストかは、stderr に出る `Running …` の行で決める。stdout だけを保存した記録は読めない。
+- テストを足したり名前を変えたりしたら、`cargo test` を流し直す。古い記録のままだと、そのテストは unknown になる（`behoove run` が流し直すのは Vitest だけ）。
+- `cargo test shipping` のように名前で絞ると、流していないテストは not-run になる。
+- `#[cfg(windows)]` のように cfg で外れたテストも not-run になる。OS ごとに保存した記録を `--results` で重ねて渡せば、まとめて照合できる。
+
 ### JSON を使う
 
 `--json` で同じレポートを標準出力に出せる。たとえば uncovered のストーリーだけを取り出して、テストを足す作業の一覧にできる。
@@ -170,3 +207,22 @@ it.fails('spec: 5,000 is free', () => {
 - deviation と関係のない境界（4,999 は 500、など）は、ふつうの `it` に `covers()` を付けて紐づけてよい。
 
 動く例は [examples/shop](../examples/shop) にある。
+
+Rust では、現状を固定しているテストに `// pinsCurrent:` を、仕様のテストに `#[should_panic]` を付ける。
+
+```rust
+#[test]
+fn costs_500_at_5000() {
+    // pinsCurrent: checkout.freeShippingFromThreshold
+    assert_eq!(shipping_fee(5000, Region::Mainland), 500);
+}
+
+// covers: checkout.freeShippingFromThreshold
+#[test]
+#[should_panic]
+fn spec_free_at_5000() {
+    assert_eq!(shipping_fee(5000, Region::Mainland), 0);
+}
+```
+
+`#[should_panic]` を `it.fails` と同じに扱うのは、deviation のあるストーリーに紐づけたときだけ。ほかのストーリーでは、panic することを確かめるふつうのテストとして数える。

@@ -1,0 +1,11 @@
+[package]
+name = "behoove-fixture"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "fixture_lib"
+
+# 上のディレクトリにあるワークスペースには入らない
+[workspace]

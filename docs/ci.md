@@ -79,13 +79,34 @@ jobs:
 - `set -o pipefail` を付けているので、`tee` を通しても `behoove diff` の終了コード 1 でステップが失敗する（`shell` を指定しない `run` は `pipefail` なしで動くため）。
 - 差分を PR のコメントに出したいときは、`--format markdown` の出力を、コメントを書くアクションに渡す（`pull-requests: write` の権限が要る）。
 
+## Rust のテストも照合するとき
+
+`cargo test` の出力を保存してから、`behoove run` に渡す。
+
+```yaml
+- name: Rust tests
+  run: |
+    set -o pipefail
+    mkdir -p .behoove
+    cargo test --no-fail-fast 2>&1 | tee .behoove/cargo-test.txt
+
+- name: Spec coverage
+  if: ${{ !cancelled() }}
+  run: pnpm exec behoove run --results .behoove/cargo-test.txt
+```
+
+- `Cargo.toml` がサブディレクトリにあるときは、そこで動かす: `(cd src-tauri && cargo test --no-fail-fast 2>&1) | tee .behoove/cargo-test.txt`
+- ストーリーに紐づいていない Rust のテストが失敗しても、`behoove` は止めない。`cargo test` のステップが失敗するように、`set -o pipefail` を付ける。
+- `--no-fail-fast` を付けないと、失敗した実行ファイルより後ろのテストが流れず、not-run になる。
+- ベースのレポートを作るときも、同じように `cargo test` の結果を渡す。片方にだけ渡すと、Rust のテストに紐づいたストーリーの状態が変わったように見える。
+
 ## ベースのレポートを毎回作りたくないとき
 
 ベースブランチへの push ごとに `behoove run` を流し、`.behoove/report.json` を成果物に保存しておく方法もある。PR 側では、その成果物を取ってきて `behoove diff` に渡す。テストを 2 回流さずに済むが、成果物の取得に別の権限や手順が要る。
 
 ## 終了コード
 
-| コマンド                | 0                | 1                                                         | 2                                                             |
-| ----------------------- | ---------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| `behoove run` / `check` | ゲートを通った   | ゲートで止まった（[reference.md](./reference.md#ゲート)） | 使い方の誤り、Vitest が結果を書かなかった、結果ファイルがない |
-| `behoove diff`          | 削除も悪化もない | 削除か悪化がある                                          | 使い方の誤り、レポートがない                                  |
+| コマンド                | 0                | 1                                                         | 2                                                                       |
+| ----------------------- | ---------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `behoove run` / `check` | ゲートを通った   | ゲートで止まった（[reference.md](./reference.md#ゲート)） | 使い方の誤り、Vitest が結果を書かなかった、結果ファイルがない・読めない |
+| `behoove diff`          | 削除も悪化もない | 削除か悪化がある                                          | 使い方の誤り、レポートがない                                            |

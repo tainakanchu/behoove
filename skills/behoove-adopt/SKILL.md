@@ -65,6 +65,31 @@ it('remote islands cost 1,500', () => {
 - Test titles must be string or template literals. `it.each`, `test.for` and `describe.each` titles are supported.
 - A story can have many tests, and a test can cover several stories (`covers(a, b)`).
 
+### Rust tests
+
+If the area also has Rust tests run by `cargo test`, link them to the same stories with a line comment directly above the test function (no blank line in between) or inside its body. There is no crate or macro to add.
+
+```rust
+// covers: checkout.remoteSurcharge
+#[test]
+fn remote_islands_cost_1500() {
+    // existing test body
+}
+```
+
+Save the output of `cargo test` with stderr included, and pass it to behoove:
+
+```bash
+mkdir -p .behoove
+cargo test --no-fail-fast 2>&1 | tee .behoove/cargo-test.txt
+pnpm exec behoove run --results .behoove/cargo-test.txt
+```
+
+- If `Cargo.toml` is in a subdirectory, run cargo there and keep the log at the repository root: `(cd src-tauri && cargo test --no-fail-fast 2>&1) | tee .behoove/cargo-test.txt`.
+- Run `cargo test` again after adding or renaming tests. `behoove run` only reruns Vitest, and a stale log makes the new tests `unknown`.
+- Separate several IDs with commas. The compiler does not check them; behoove reports a typo as `unknown-story`.
+- For a known deviation (step 5), use `// pinsCurrent: <story id>` and a `#[should_panic]` test in place of `pinsCurrent()` and `it.fails`.
+
 ## 4. Run and work through the results
 
 Run `pnpm exec behoove run` (add `-- <vitest args>` to pass arguments to Vitest) and read the table.

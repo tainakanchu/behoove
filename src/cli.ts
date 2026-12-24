@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 使い方:
 //   behoove run [--strict] [--json] [-- <vitest の引数>]   vitest を実行してから照合
-//   behoove check [--strict] [--json] [--results <json>]  保存済みの結果で照合
+//   behoove check [--strict] [--json] [--results <file>]  保存済みの結果で照合
 // --root <dir> で対象のディレクトリを指定する（既定は git のトップレベル）
 // --exclude <pathspec> で走査から外すパスを指定する（複数可）
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -27,11 +27,12 @@ import {
 } from './diff.ts'
 import { renderHtml } from './html.ts'
 import { loadResults } from './results.ts'
-import type { StoryGroup, VerifiedBy } from './index.ts'
+import { scanRust } from './rust.ts'
+import type { Story, StoryGroup, VerifiedBy } from './index.ts'
 
 const USAGE = [
-  'usage: behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]... [-- <vitest args>]',
-  '       behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <json>]...',
+  'usage: behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]... [-- <vitest args>]',
+  '       behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]...',
   '       behoove diff  <base report.json> [<head report.json>] [--format text|markdown|json] [--allow-removed]',
 ].join('\n')
 
@@ -173,9 +174,6 @@ const realPath = (p: string) => {
   return existsSync(abs) ? realpathSync(abs) : abs
 }
 
-/** 結果とリンクの照合キー。空白で連結すると 'a b' > 'c' と 'a' > 'b c' が衝突する */
-const nameKey = (names: string[]) => JSON.stringify(names)
-
 type Status =
   | 'passed'
   | 'failed'
@@ -200,6 +198,8 @@ type Link = {
   kind: 'spec' | 'current'
   /** it.fails の中にある（仕様を満たしていないことを期待している） */
   expectsFail: boolean
+  /** cfg で外れて、結果に出ないことがある（Rust） */
+  conditional?: boolean
 }
 type StoryEntry = {
   id: string
@@ -219,7 +219,7 @@ type Problem = { code: string; message: string; at?: string }
 const EXCLUDES = opts.excludes.map((e) => `:(exclude,glob)${e}`)
 
 // -z を付けないと、日本語などのファイル名が引用符付きのエスケープで返ってくる
-const gitFiles = (...patterns: string[]) => {
+const gitLsFiles = (...pathspecs: string[]) => {
   let out: string
   try {
     out = execFileSync(
@@ -231,8 +231,7 @@ const gitFiles = (...patterns: string[]) => {
         '--others',
         '--exclude-standard',
         '--',
-        ...patterns,
-        ...EXCLUDES,
+        ...pathspecs,
       ],
       { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     )
@@ -248,12 +247,16 @@ const gitFiles = (...patterns: string[]) => {
     .map((f) => path.join(ROOT, f))
 }
 
+const gitFiles = (...patterns: string[]) => gitLsFiles(...patterns, ...EXCLUDES)
+
 const STORY_EXTS = ['.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs']
 const TEST_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']
 
 type Discovered = {
   /** key: `${絶対パス}#${export 名}`（default export は #default） */
   byKey: Map<string, StoryGroup>
+  /** key: ストーリー ID */
+  byId: Map<string, Story>
   /** 同じグループを複数の名前で export していても 1 回だけ数える */
   unique: { group: StoryGroup; source: string }[]
 }
@@ -296,6 +299,7 @@ const createStoryLoader = () => {
 
 const discover = async (problems: Problem[]): Promise<Discovered> => {
   const byKey = new Map<string, StoryGroup>()
+  const byId = new Map<string, Story>()
   const unique: Discovered['unique'] = []
   const seenGroups = new Set<StoryGroup>()
   const seenIds = new Map<string, string>()
@@ -317,10 +321,11 @@ const discover = async (problems: Problem[]): Promise<Discovered> => {
           })
         }
         seenIds.set(s.id, at)
+        byId.set(s.id, s)
       }
     }
   }
-  return { byKey, unique }
+  return { byKey, byId, unique }
 }
 
 // ---------- collect: covers() を静的に拾う ----------
@@ -414,8 +419,29 @@ const FN_KINDS: Record<string, Link['kind']> = {
   pinsCurrent: 'current',
 }
 
-const collectLinks = (stories: Discovered, problems: Problem[]) => {
-  const links = new Map<string, Link[]>() // story id -> links
+type Links = Map<string, Link[]> // story id -> links
+
+const addLink = (
+  links: Links,
+  story: Story,
+  link: Link,
+  problems: Problem[],
+) => {
+  links.set(story.id, [...(links.get(story.id) ?? []), link])
+  if (!story.deviation && (link.kind === 'current' || link.expectsFail)) {
+    problems.push({
+      code: 'undeclared-deviation',
+      message: `${story.id} has no deviation but is linked via pinsCurrent() or it.fails`,
+      at: `${path.relative(ROOT, link.file)}:${link.line}`,
+    })
+  }
+}
+
+const collectLinks = (
+  stories: Discovered,
+  links: Links,
+  problems: Problem[],
+) => {
   const testFiles = gitFiles(
     ...['test', 'spec', 'e2e'].flatMap((k) =>
       TEST_EXTS.map((e) => `*.${k}${e}`),
@@ -557,30 +583,78 @@ const collectLinks = (stories: Discovered, problems: Problem[]) => {
             })
             continue
           }
-          const list = links.get(story.id) ?? []
-          list.push({
-            file,
-            titles,
-            fullName: titles.map((t) => t.text).join(' > '),
-            line,
-            kind,
-            expectsFail,
-          })
-          if (!story.deviation && (kind === 'current' || expectsFail)) {
-            problems.push({
-              code: 'undeclared-deviation',
-              message: `${story.id} has no deviation but is linked via pinsCurrent() or it.fails`,
-              at,
-            })
-          }
-          links.set(story.id, list)
+          addLink(
+            links,
+            story,
+            {
+              file,
+              titles,
+              fullName: titles.map((t) => t.text).join(' > '),
+              line,
+              kind,
+              expectsFail,
+            },
+            problems,
+          )
         }
       }
       ts.forEachChild(node, visit)
     }
     visit(src)
   }
-  return links
+}
+
+/** Rust のテストに付けた `// covers: <story id>` と `// pinsCurrent: <story id>` を拾う */
+const collectRustLinks = (
+  stories: Discovered,
+  links: Links,
+  problems: Problem[],
+) => {
+  for (const file of new Set(gitFiles('*.rs').map(realPath))) {
+    if (!existsSync(file)) continue
+    const text = readFileSync(file, 'utf8')
+    if (!/\/\/\s*(covers|pinsCurrent):/.test(text)) continue
+    for (const mark of scanRust(text).marks) {
+      const at = `${path.relative(ROOT, file)}:${mark.line}`
+      const { test } = mark
+      if (!test) {
+        problems.push({
+          code: 'covers-outside-test',
+          message: `// ${mark.fn}: is neither directly above nor inside a #[test] function`,
+          at,
+        })
+        continue
+      }
+      for (const id of mark.ids) {
+        const story = stories.byId.get(id)
+        if (!story) {
+          problems.push({
+            code: 'unknown-story',
+            message: id
+              ? `unknown story: ${id}`
+              : `missing story id in // ${mark.fn}:`,
+            at,
+          })
+          continue
+        }
+        addLink(
+          links,
+          story,
+          {
+            file,
+            titles: test.names.map((text) => ({ text })),
+            fullName: test.names.join('::'),
+            line: mark.line,
+            kind: FN_KINDS[mark.fn],
+            // panic を確かめるだけのテストにも使うので、相違のないストーリーでは it.fails とみなさない
+            expectsFail: test.shouldPanic && !!story.deviation,
+            conditional: test.conditional,
+          },
+          problems,
+        )
+      }
+    }
+  }
 }
 
 // ---------- join: 実行結果と照合 ----------
@@ -589,25 +663,32 @@ const PRIORITY: Status[] = ['unknown', 'failed', 'not-run', 'skipped', 'passed']
 const join = async (resultsPaths: string[]) => {
   const problems: Problem[] = []
   const discovered = await discover(problems)
-  const links = collectLinks(discovered, problems)
+  const links: Links = new Map()
+  collectLinks(discovered, links, problems)
+  collectRustLinks(discovered, links, problems)
+  // --root や --exclude で外したパッケージの結果も見分けられるよう、リポジトリ全体から探す
+  const manifests = gitLsFiles(':(top,glob)**/Cargo.toml')
   const sets = resultsPaths.map((f) => {
     try {
-      return loadResults(f, ROOT)
+      return loadResults(f, ROOT, manifests)
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error))
       process.exit(2)
     }
   })
 
-  type Result = { names: string[]; key: string; status: string }
+  type Result = { names: string[]; status: string }
   const byFile = new Map<string, Result[]>()
   let totalTests = 0
   for (const t of sets.flatMap((set) => set.tests)) {
     const list = byFile.get(t.file) ?? []
-    list.push({ names: t.names, key: nameKey(t.names), status: t.status })
+    list.push({ names: t.names, status: t.status })
     byFile.set(t.file, list)
     totalTests++
   }
+  const complete = new Set(sets.flatMap((set) => [...set.files]))
+  const unread = new Set(sets.flatMap((set) => [...set.unread]))
+  const unlocated = sets.flatMap((set) => set.unlocated)
   // 合う結果が複数あるとき（同名のテスト、it.each の各行）は、いちばん悪い結果を採る
   const rank = (status: string) =>
     status === 'failed' ? 3 : status === 'passed' ? 1 : 2
@@ -618,17 +699,24 @@ const join = async (resultsPaths: string[]) => {
         ? new RegExp(`^(?:${t.regex})$`).test(names[i])
         : t.text === names[i],
     )
+  /** 結果に見つからないテストが、動いたはずなら unknown、動かなかったのなら not-run */
+  const missingStatus = ({ file, titles, conditional }: Link): Status =>
+    (complete.has(file) && !conditional) ||
+    unread.has(file) ||
+    (file.endsWith('.rs') &&
+      unlocated.some((names) => matches(titles, names.slice(-titles.length))))
+      ? 'unknown'
+      : 'not-run'
 
-  const linkedTests = new Set<string>()
+  const linkedResults = new Set<Result>()
   const stories: StoryEntry[] = []
   for (const { group: g, source } of discovered.unique) {
     for (const s of Object.values(g.stories)) {
-      const ls = (links.get(s.id) ?? []).map((l) => {
-        const fileResults = byFile.get(l.file)
-        const hit = (fileResults ?? []).filter((r) =>
+      const ls = (links.get(s.id) ?? []).map(({ conditional, ...l }) => {
+        const hit = (byFile.get(l.file) ?? []).filter((r) =>
           matches(l.titles, r.names),
         )
-        for (const r of hit) linkedTests.add(`${l.file}\u0000${r.key}`)
+        for (const r of hit) linkedResults.add(r)
         const raw = hit.reduce<string | undefined>(
           (worst, r) =>
             worst === undefined || rank(r.status) > rank(worst)
@@ -636,10 +724,9 @@ const join = async (resultsPaths: string[]) => {
               : worst,
           undefined,
         )
-        const status: Status = !fileResults
-          ? 'not-run'
-          : raw === undefined
-            ? 'unknown'
+        const status: Status =
+          raw === undefined
+            ? missingStatus({ ...l, conditional })
             : raw === 'passed'
               ? 'passed'
               : raw === 'failed'
@@ -666,11 +753,11 @@ const join = async (resultsPaths: string[]) => {
           PRIORITY.find((p) => ls.some((l) => l.status === p)) ?? 'unknown'
         reason = status === 'passed' ? undefined : `linked-test-${status}`
         if (s.deviation) {
-          // 仕様を満たさないことを it.fails で確かめていないと、直ったときに気づけない
+          // 仕様を満たさないことを it.fails（Rust は #[should_panic]）で確かめていないと、直ったときに気づけない
           if (!ls.some((l) => l.kind === 'spec' && l.expectsFail)) {
             problems.push({
               code: 'incomplete-deviation',
-              message: `${s.id} has a deviation but no it.fails test linked with covers()`,
+              message: `${s.id} has a deviation but no it.fails or #[should_panic] test linked with covers()`,
               at: path.relative(ROOT, source),
             })
           }
@@ -703,7 +790,7 @@ const join = async (resultsPaths: string[]) => {
   }
 
   // 紐づけのあるファイルが結果に 1 つも見つからないときは、パスの食い違いを疑う
-  const warnings: string[] = []
+  const warnings = sets.flatMap((set) => set.warnings)
   const linkedFiles = new Set([...links.values()].flat().map((l) => l.file))
   if (
     byFile.size > 0 &&
@@ -755,7 +842,7 @@ const join = async (resultsPaths: string[]) => {
       ),
       linkRate: ratio(linked),
       passRate: ratio(count('passed')),
-      unlinkedTestsInRun: totalTests - linkedTests.size,
+      unlinkedTestsInRun: totalTests - linkedResults.size,
     },
     problems,
     warnings,
@@ -792,7 +879,7 @@ const printText = (report: Awaited<ReturnType<typeof join>>) => {
       )
     if (s.status === 'deviation-resolved')
       console.log(
-        '      -> now meets the spec: remove deviation, change it.fails to it, and update the pinsCurrent tests',
+        '      -> now meets the spec: remove deviation, change it.fails to it (Rust: remove #[should_panic]), and update the pinsCurrent tests',
       )
     for (const l of s.links)
       console.log(
