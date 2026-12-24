@@ -842,13 +842,13 @@ const runDiff = () => {
   const d = diffReports(read(basePath), read(headPath ?? REPORT))
   if (opts.format === 'json') console.log(JSON.stringify(d, null, 2))
   else if (opts.format === 'markdown')
-    process.stdout.write(formatDiffMarkdown(d))
+    console.log(formatDiffMarkdown(d).trimEnd())
   else console.log(formatDiffText(d))
-  process.exit(diffFails(d, opts.allowRemoved) ? 1 : 0)
+  process.exitCode = diffFails(d, opts.allowRemoved) ? 1 : 0
 }
 
 const main = async () => {
-  if (opts.cmd === 'diff') runDiff()
+  if (opts.cmd === 'diff') return runDiff()
   const extra = opts.results.map((f) => path.resolve(f))
   // run は Vitest の結果に --results の結果を足す。check は --results がなければ前回の Vitest の結果を使う
   const resultsPaths =
@@ -905,7 +905,8 @@ const main = async () => {
   if (opts.json) console.log(JSON.stringify(report, null, 2))
   else printText(report)
   if (!opts.json) console.log(bad ? '\ngate: FAIL' : '\ngate: OK')
-  process.exit(bad ? 1 : 0)
+  // process.exit() だと、標準出力がパイプのときに、長いレポートが途中で切れる
+  process.exitCode = bad ? 1 : 0
 }
 
 await main()
