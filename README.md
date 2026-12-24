@@ -1,23 +1,17 @@
-# oughta
+# behoove
 
 Specification coverage for Vitest. Declare the behaviors your code ought to have, link your existing tests to them, and see which ones are verified.
 
-Code coverage counts the code your tests ran. oughta counts the behaviors you promised: each behavior (a "story") is listed up front, so one with no test shows up as `uncovered` instead of disappearing from the numbers. The name comes from _ought to_.
+Code coverage counts the code your tests ran. behoove counts the behaviors you promised: each behavior (a "story") is listed up front, so one with no test shows up as `uncovered` instead of disappearing from the numbers. The name comes from the verb _behoove_: to be fitting or necessary, as in "it behooves you to test this".
 
-> **Status: experimental.** Not published to npm yet. Works with Vitest 3, 4 and 5. Requires Node.js 20 or later (tested on 24).
+> **Status: experimental.** Works with Vitest 3, 4 and 5. Requires Node.js 20 or later (tested on 24).
 
 ## Quick start
 
 ### Install
 
-oughta is not on npm yet. To try it, build a package from this repository and install it into your project:
-
 ```bash
-git clone https://github.com/tainakanchu/oughta.git
-cd oughta && pnpm install && pnpm pack   # creates oughta-0.1.0.tgz
-
-cd /path/to/your-project
-pnpm add -D /path/to/oughta/oughta-0.1.0.tgz
+pnpm add -D behoove
 ```
 
 Your project needs `vitest` and must be inside a git repository.
@@ -28,7 +22,7 @@ Write stories in a `*.test-stories.ts` file anywhere in the repository.
 
 ```ts
 // excerpt from examples/shop/shop.test-stories.ts
-import { defineStories } from 'oughta'
+import { defineStories } from 'behoove'
 
 export const checkout = defineStories({
   id: 'checkout',
@@ -55,7 +49,7 @@ Call `covers()` inside a test. The test itself stays as it is.
 
 ```ts
 import { expect, it } from 'vitest'
-import { covers } from 'oughta'
+import { covers } from 'behoove'
 import { checkout } from './shop.test-stories.ts'
 import { shippingFee } from './shop.ts'
 
@@ -70,7 +64,7 @@ it('remote islands cost 1,500', () => {
 ### Run and inspect the results
 
 ```bash
-pnpm exec oughta run
+pnpm exec behoove run
 ```
 
 Running the full example in [examples/shop](./examples/shop) prints:
@@ -99,7 +93,7 @@ this run: 1 files / 12 tests, 5 not linked to any story
 gate: OK
 ```
 
-The same result is written to `.oughta/report.json` and a static `.oughta/report.html`.
+The same result is written to `.behoove/report.json` and a static `.behoove/report.html`.
 
 ## What the results mean
 
@@ -115,12 +109,12 @@ When an existing test pins behavior that differs from the spec, you can record t
 
 ## Use in CI
 
-`oughta diff <base report.json>` compares two reports and exits with 1 when a story was removed or its status got worse. `--format markdown` prints the result for a job summary or PR comment. See [CI](./docs/ci.md) for a GitHub Actions workflow.
+`behoove diff <base report.json>` compares two reports and exits with 1 when a story was removed or its status got worse. `--format markdown` prints the result for a job summary or PR comment. See [CI](./docs/ci.md) for a GitHub Actions workflow.
 
 ## Requirements and limitations
 
 - Vitest 3, 4 or 5, Node.js 20 or later, and a git repository (files are found with `git ls-files`).
-- Results from Playwright (JSON reporter) and [e2e](https://e2e.com) (`.e2e/report.json`) can be matched too: pass them with `--results`, for example `oughta run --results playwright-results.json`, to count unit tests and end-to-end tests in one report.
+- Results from Playwright (JSON reporter) and [e2e](https://e2e.com) (`.e2e/report.json`) can be matched too: pass them with `--results`, for example `behoove run --results playwright-results.json`, to count unit tests and end-to-end tests in one report.
 - Links are found statically from the TypeScript AST, so a test title passed as a plain variable (`it(name, ...)`) cannot be matched. Titles from `it.each`, `test.for`, `describe.each` and template literals are supported.
 - Story files must be imported with relative paths; path aliases are not resolved.
 

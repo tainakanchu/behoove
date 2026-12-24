@@ -1,5 +1,5 @@
 {
-  "name": "oughta",
+  "name": "behoove",
   "version": "0.1.0",
   "description": "Specification coverage for Vitest. Declare how your code ought to behave, link tests, and track known deviations.",
   "keywords": [
@@ -10,10 +10,10 @@
     "spec-coverage",
     "traceability"
   ],
-  "homepage": "https://github.com/tainakanchu/oughta#readme",
+  "homepage": "https://github.com/tainakanchu/behoove#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tainakanchu/oughta.git"
+    "url": "git+https://github.com/tainakanchu/behoove.git"
   },
   "license": "MIT",
   "author": "tainakanchu",
@@ -26,7 +26,7 @@
   },
   "types": "./dist/index.d.ts",
   "bin": {
-    "oughta": "dist/cli.js"
+    "behoove": "dist/cli.js"
   },
   "files": [
     "dist"
@@ -40,13 +40,14 @@
     "prepack": "pnpm build"
   },
   "dependencies": {
-    "tsx": "^4.20.0",
+    "jiti": "^2.7.0",
     "typescript": "^5.9.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "prettier": "^3.6.0",
+    "tsx": "^4.20.0",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
