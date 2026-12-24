@@ -12,7 +12,7 @@ Reference: https://github.com/tainakanchu/behoove (README, `docs/guide.md`, `doc
 
 ## Before you start
 
-- The project must be in a git repository and use Vitest 3 or 4.
+- The project must be in a git repository and use Vitest 3, 4 or 5.
 - Install behoove as a dev dependency with the project's package manager, for example `pnpm add -D behoove`.
 - Add `.behoove/` to `.gitignore`.
 

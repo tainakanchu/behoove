@@ -132,4 +132,4 @@ passed から external への変更も悪化に数える。テストを外して
 - ストーリーは `<import 名>.stories.<key>` か `<名前空間>.<export 名>.stories.<key>` の形で参照する。ストーリーファイルは相対パスで import する（パスの別名は解決しない）。
 - ストーリーファイルと、そこから import するファイルでは、クラスのプロパティへのデコレーター、`accessor` キーワード、`namespace` の中の `export let` を使えない。`.jsx` のファイルは拡張子を付けて import する。
 - 変数だけを渡したテスト名（`it(name, ...)`）は照合できない。
-- Vitest 3・4、Playwright 1.66、e2e 0.26 で動作を確かめている。
+- Vitest 3・4・5、Playwright 1.66、e2e 0.26 で動作を確かめている。
