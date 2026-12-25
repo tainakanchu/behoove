@@ -1,7 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { repo, runCli } from './helpers.ts'
+import { repo, runCli, tempFiles } from './helpers.ts'
 
 const fixtureDir = (name: string) => path.join(repo, 'test/fixtures', name)
 
@@ -219,6 +220,19 @@ describe('引数', () => {
   ])('不正な引数 %j は終了コード 2', (args) => {
     expect(cli(...args).status).toBe(2)
   })
+})
+
+it('標準出力がパイプでも、長いレポートを最後まで書き出す', () => {
+  // 読み手が受け取る前にたまる量（ここではソケットで約 200 KB）を超える長さにする
+  const ids = Array.from({ length: 2000 }, (_, i) => `s${i}`)
+  const root = tempFiles({
+    'package.json': '{ "type": "module" }',
+    'a.test-stories.js': `export const a = { id: 'a', title: 'a', refs: [], stories: { ${ids.map((id) => `${id}: { id: 'a.${id}', title: '${id}' }`)} } }`,
+  })
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  const { report, code } = checkRaw(root, { testResults: [] })
+  expect(report.stories).toHaveLength(ids.length)
+  expect(code).toBe(0)
 })
 
 describe('HTML レポート', () => {

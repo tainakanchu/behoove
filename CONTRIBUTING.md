@@ -9,6 +9,7 @@ pnpm build       # emit JavaScript and type definitions to dist/
 ```
 
 - `test/fixtures/` holds small projects used by the tests. They are excluded from the root Vitest config and from `pnpm stories`.
+- `test/cargo.test.ts` runs `cargo test` on `test/fixtures/cargo`. That test is skipped when cargo is not installed.
 - CI runs the tests on Linux, macOS and Windows with Vitest 3, 4 and 5.
 - Please add a test that reproduces the problem when fixing a bug in matching or gating.
 
