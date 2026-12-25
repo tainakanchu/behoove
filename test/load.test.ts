@@ -236,5 +236,5 @@ describe('ストーリーファイルの読み込み', () => {
     expect(check(root, env).ids).toEqual(['after.a'])
     expect(readdirSync(tmp).filter((f) => f.startsWith('jiti'))).toEqual([])
     expect(readdirSync(path.join(root, 'node_modules'))).toEqual(['behoove'])
-  }, 20_000)
+  })
 })

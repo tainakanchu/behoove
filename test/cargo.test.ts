@@ -131,21 +131,17 @@ describe('結果にないテスト', () => {
     expect(status['rs.perOs']).toBe('passed')
   })
 
-  it(
-    '名前で絞った実行では not-run になり、--strict でだけゲートを止める',
-    { timeout: 20_000 },
-    () => {
-      const log = cargoLog(LIB, { 'tests::in_path_file': 'ok' }, 9)
-      const { status, code } = checkFixture(log)
-      expect(status).toMatchObject({
-        'rs.byPath': 'passed',
-        'rs.panics': 'not-run',
-        'rs.nested': 'not-run',
-      })
-      expect(code).toBe(0)
-      expect(checkFixture(log, '--strict').code).toBe(1)
-    },
-  )
+  it('名前で絞った実行では not-run になり、--strict でだけゲートを止める', () => {
+    const log = cargoLog(LIB, { 'tests::in_path_file': 'ok' }, 9)
+    const { status, code } = checkFixture(log)
+    expect(status).toMatchObject({
+      'rs.byPath': 'passed',
+      'rs.panics': 'not-run',
+      'rs.nested': 'not-run',
+    })
+    expect(code).toBe(0)
+    expect(checkFixture(log, '--strict').code).toBe(1)
+  })
 })
 
 it('#[should_panic] の仕様テストが失敗したら、deviation-resolved になる', () => {
