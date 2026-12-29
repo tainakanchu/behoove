@@ -2,7 +2,7 @@
 
 behoove is a specification coverage tool for Vitest. You list the behaviors your code ought to have (stories) up front, link tests to them, and see which ones are verified. Code coverage counts the code your tests ran. behoove counts the behaviors you promised, so a story with no test stays in the numbers as uncovered.
 
-> **Status: experimental.** Works with Vitest 3, 4 and 5. Requires Node.js 20 or later (tested on 24).
+> **Status: experimental.** Works with Vitest 3, 4 and 5. Requires Node.js 20.16 or later (tested on 24).
 
 ## Install
 

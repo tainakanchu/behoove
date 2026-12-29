@@ -146,6 +146,28 @@ describe('照合', () => {
     expect(status['fx.collide']).toBe('failed')
   })
 
+  it('BOM・CRLF・絵文字があっても、行と式を正しく報告する', () => {
+    const root = tempFiles({
+      'a.test-stories.ts': `import { defineStories } from ${JSON.stringify(path.join(repo, 'src/index.ts'))}
+export const g = defineStories({ id: 'g', title: 'g', stories: { a: { title: 'a' } } })`,
+      'a.test.ts': [
+        '\uFEFF// 🎉 日本語',
+        "import { covers } from 'behoove'",
+        "import { g } from './a.test-stories.ts'",
+        "it('🎉', () => covers(g.stories.typo))",
+      ].join('\r\n'),
+    })
+    execFileSync('git', ['init', '-q'], { cwd: root })
+    const { report } = checkRaw(root, { testResults: [] })
+    expect(report.problems).toEqual([
+      {
+        code: 'unknown-story',
+        message: 'unknown story: g.stories.typo',
+        at: 'a.test.ts:4',
+      },
+    ])
+  })
+
   // Windows ではシンボリックリンクの作成に権限が要る
   it.skipIf(process.platform === 'win32')(
     '--root がシンボリックリンクでも、実体のパスの結果と照合できる',

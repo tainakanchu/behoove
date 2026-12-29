@@ -10,7 +10,8 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import ts from 'typescript'
+import { ScriptTarget } from 'typescript/ast'
+import { API, ModuleKind } from 'typescript/sync'
 import { repo } from './helpers.ts'
 
 const write = (root: string, files: Record<string, string>) => {
@@ -26,6 +27,7 @@ const write = (root: string, files: Record<string, string>) => {
 const pkg = mkdtempSync(path.join(tmpdir(), 'behoove-'))
 beforeAll(() => {
   const src = path.join(repo, 'src')
+  const ts = new API()
   write(pkg, {
     'package.json':
       '{ "name": "behoove", "type": "module", "exports": "./dist/index.js" }',
@@ -34,14 +36,15 @@ beforeAll(() => {
         `dist/${f.replace(/\.ts$/, '.js')}`,
         ts.transpileModule(readFileSync(path.join(src, f), 'utf8'), {
           compilerOptions: {
-            target: ts.ScriptTarget.ES2022,
-            module: ts.ModuleKind.ESNext,
+            target: ScriptTarget.ES2022,
+            module: ModuleKind.ESNext,
             rewriteRelativeImportExtensions: true,
           },
         }).outputText,
       ]),
     ),
   })
+  ts.close()
   // junction なら Windows でも権限なしで作れる
   symlinkSync(
     path.join(repo, 'node_modules'),
