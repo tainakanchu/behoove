@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "prettier": "^3.6.0",
     "tsx": "^4.20.0",
     "vitest": "^5.1.2"
