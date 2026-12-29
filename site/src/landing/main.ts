@@ -411,6 +411,11 @@ const measure = () => {
     ...pageRect(el),
   }))
   board.layout(vw, innerHeight, document.documentElement.scrollHeight, holes)
+  // 視点のずれは画面の大きさに比例するので、layout のあとで決める
+  if (resized && reduced.matches) {
+    board.look(0, 0, 1)
+    board.step(0, true)
+  }
   for (const { block, slot } of letters) {
     const r = pageRect(slot)
     if (resized) {
@@ -539,10 +544,6 @@ const start = () => {
   }
 
   paint(true)
-  if (reduced.matches) {
-    board.look(0, 0, 1)
-    board.step(0, true)
-  }
   measure()
 
   // 高さが変わったら、描画される前に板を作り直して、文字と穴をずらさない
