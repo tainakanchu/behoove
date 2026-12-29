@@ -1,43 +1,44 @@
-// サイトのトップページに載せる主張。ページは、この照合結果（.behoove/report.json）から作る
+// サイトのトップページに載せる主張。ページは、この照合結果（.behoove/report.json）から作る。
+// 日本語の文面は site/src/landing/copy.ts にある
 import { defineStories } from '../src/index.ts'
 
 export const claims = defineStories({
   id: 'claims',
-  title: 'トップページの主張',
+  title: 'Landing page claims',
   stories: {
     staysUncovered: {
-      title: 'テストのない約束は、消えずに uncovered で残る',
+      title: 'A behavior without a test stays listed as uncovered',
     },
     lostTestIsNotSuccess: {
-      title: '見失ったテストを、成功に数えない',
+      title: 'A test that went missing never counts as passed',
     },
     oneList: {
-      title: 'Vitest も Playwright も Rust も、同じ一覧で数える',
+      title: 'Vitest, Playwright and Rust tests count toward one list',
     },
     removalStops: {
-      title: '約束を消した PR も、悪くした PR も止まる',
+      title: 'A PR that removes a story or makes one worse fails',
     },
     fewerBugs: {
-      title: '導入すると、バグが減る',
+      title: 'You will ship fewer bugs',
     },
     worthIt: {
-      title: '入れてよかったと思える',
-      verifiedBy: 'あなた',
+      title: 'You will be glad you added it',
+      verifiedBy: 'you',
     },
   },
 })
 
 export const wordmark = defineStories({
   id: 'wordmark',
-  title: 'トップページのワードマーク',
+  title: 'Landing page wordmark',
   stories: {
     firstO: {
-      title: '1 つ目の o は丸い',
+      title: 'The first o is round',
     },
     secondO: {
-      title: '2 つ目の o は丸い',
+      title: 'The second o is round',
       deviation: {
-        current: '四角いブロックが刺さっている',
+        current: 'A square block is stuck in it',
       },
     },
   },

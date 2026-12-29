@@ -24,7 +24,7 @@ pnpm --filter @behoove/site build
 pnpm --filter @behoove/site check:links  # after a build
 ```
 
-The documentation pages are generated from `docs/*.md`, so edit those files. Each file starts with an H1, which becomes the page title, and has no frontmatter. To add a page, create the file and add it to the sidebar in `site/astro.config.mjs`.
+The documentation pages are generated from `docs/*.md` (English) and `docs/ja/*.md` (Japanese), so edit those files. When you change `docs/*.md`, update the matching file in `docs/ja/` too. Each file starts with an H1, which becomes the page title, and has no frontmatter. To add a page, create the file and add it to the sidebar in `site/astro.config.mjs`.
 
 ## Releasing
 

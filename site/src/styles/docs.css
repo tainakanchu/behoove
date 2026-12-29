@@ -31,6 +31,6 @@
 }
 
 /* 日本語の短い見出し（「コマンド」など）が、表の狭い列で途中改行しないようにする */
-.sl-markdown-content th {
+.sl-markdown-content th:lang(ja) {
   white-space: nowrap;
 }

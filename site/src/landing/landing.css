@@ -184,7 +184,7 @@ h1 {
 .report {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 36px;
+  gap: 60px;
   align-items: center;
   padding-top: clamp(32px, 6vh, 64px);
 }
@@ -211,6 +211,7 @@ dt,
   grid-column: 1 / -1;
   max-width: 44em;
   padding-top: clamp(40px, 8vh, 90px);
+  text-wrap: pretty;
   font-weight: 700;
 }
 .resolved {
@@ -475,7 +476,7 @@ h2 {
 }
 .outside nav a {
   display: grid;
-  grid-template-columns: 8em 1fr;
+  grid-template-columns: 9.5em 1fr;
   gap: 4px 20px;
   align-items: baseline;
   padding: 14px 0;

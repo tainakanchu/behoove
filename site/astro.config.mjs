@@ -10,19 +10,29 @@ export default defineConfig({
     starlight({
       title: 'behoove',
       defaultLocale: 'root',
-      locales: { root: { label: '日本語', lang: 'ja' } },
+      // 英語がルート（/behoove/）、日本語は /behoove/ja/。原本は docs/ と docs/ja/
+      locales: {
+        root: { label: 'English', lang: 'en' },
+        ja: { label: '日本語', lang: 'ja' },
+      },
       social: [{ icon: 'github', label: 'GitHub', href: repo }],
       sidebar: [
-        { label: 'はじめに', slug: 'getting-started' },
-        { label: '使い方', slug: 'guide' },
-        { label: 'リファレンス', slug: 'reference' },
-        { label: 'CI で使う', slug: 'ci' },
+        {
+          label: 'Getting started',
+          translations: { ja: 'はじめに' },
+          slug: 'getting-started',
+        },
+        { label: 'Guide', translations: { ja: '使い方' }, slug: 'guide' },
+        {
+          label: 'Reference',
+          translations: { ja: 'リファレンス' },
+          slug: 'reference',
+        },
+        { label: 'CI', translations: { ja: 'CI で使う' }, slug: 'ci' },
       ],
       customCss: ['./src/styles/docs.css'],
       // LP の <Code> は、ドキュメントと別の Shiki テーマを使う。未使用扱いでバンドルから削らせない
       expressiveCode: { removeUnusedThemes: false },
-      // 本文は ../docs から読むので、見出しリンクなどの変換をそこにも掛ける
-      markdown: { processedDirs: ['../docs'] },
     }),
   ],
 })

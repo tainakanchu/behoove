@@ -1,3 +1,4 @@
+import type { Ui } from './copy.ts'
 import { Block, Board, type Hole, type Tone } from './scene.ts'
 import { isShapeName, type ShapeName } from './shapes.ts'
 
@@ -30,6 +31,7 @@ const real = JSON.parse($('#landing-stories').textContent!) as Record<
   string,
   string
 >
+const ui = JSON.parse($('#landing-ui').textContent!) as Ui
 const linked = new Set<string>()
 let phase: Phase = 'deviation'
 
@@ -197,7 +199,7 @@ const fit = (piece: Piece) => {
       ? `${piece.id}: ${status}`
       : left
         ? `${piece.id}: passed`
-        : 'はめられる穴は、これで全部。残った穴には、テストがない。',
+        : ui.allFitted,
   )
 }
 
@@ -210,15 +212,15 @@ const pullOut = (piece: Piece) => {
     moveBlock(risen, { z: letterSeat(hole.w) })
   }
   paint()
-  say('仕様どおりに直った。直ったので、止まった。')
-  piece.handle.setAttribute('aria-label', '四角いブロック')
+  say(ui.resolved)
+  piece.handle.setAttribute('aria-label', ui.squareLabel)
 }
 
 const settle = () => {
   if (phase !== 'resolved') return
   phase = 'settled'
   paint()
-  say('通った。四角いブロックは、合う穴のそばに置いておく。')
+  say(ui.settled)
   const piece = pieces.find((p) => p.state === 'free' && p.id === SQUARE_HOME)
   if (piece) {
     piece.state = 'home'
@@ -236,7 +238,7 @@ const letterSeat = (w: number) => Math.max(14, w * 0.2)
 
 const locked = () => {
   if (phase !== 'resolved') return false
-  say('ゲートで止まっている。deviation の行を消すと、また動く。')
+  say(ui.locked)
   return true
 }
 
@@ -279,11 +281,7 @@ const release = (piece: Piece) => {
   })
   if (near?.id === piece.id) return fit(piece)
   if (near) {
-    say(
-      real[near.id] === 'uncovered'
-        ? 'この穴に合うブロックはない。テストがないから。'
-        : 'この穴には合わない。',
-    )
+    say(real[near.id] === 'uncovered' ? ui.noBlock : ui.wrongHole)
     piece.state = 'home'
     return rest(piece)
   }
@@ -360,11 +358,7 @@ const bindHandle = (piece: Piece) => {
     } else {
       if (piece.state === 'jam') jam(piece)
       wiggle(piece)
-      say(
-        piece.state === 'jam'
-          ? '刺さっている。引っ張れば抜けそう。'
-          : 'つかめる。同じ形の穴がある。',
-      )
+      say(piece.state === 'jam' ? ui.stuck : ui.loose)
     }
   }
   handle.addEventListener('pointerup', end)
@@ -485,7 +479,7 @@ function wake() {
 }
 
 const linkLabel = (home: HTMLElement) =>
-  `「${home.dataset.label}」のテストをはめる`
+  ui.fitLabel.replace('{title}', home.dataset.label ?? '')
 
 const makePiece = (
   id: string,
@@ -499,9 +493,7 @@ const makePiece = (
   handle.className = 'handle'
   handle.setAttribute(
     'aria-label',
-    state === 'jam'
-      ? '2 つ目の o に刺さった四角いブロックを抜く'
-      : linkLabel(home),
+    state === 'jam' ? ui.pullLabel : linkLabel(home),
   )
   $('#handles').append(handle)
   const block = new Block(shape, tone, 60)
@@ -600,34 +592,28 @@ const start = () => {
       setTimeout(
         () => {
           if (!linked.has(p.id) && phase !== 'resolved') fit(p)
-          if (i === rest.length - 1 && phase === 'deviation')
-            say('1 つ足りない。四角いブロックが、別の穴に刺さっている。')
+          if (i === rest.length - 1 && phase === 'deviation') say(ui.oneMissing)
         },
         reduced.matches ? 0 : i * 140,
       ),
     )
-    if (!rest.length)
-      say('あと 1 つ。四角いブロックが、ロゴの o に刺さっている。')
+    if (!rest.length) say(ui.oneLeft)
   })
   $('#delete-deviation').addEventListener('click', settle)
   strictBox.addEventListener('change', () => {
     paint()
-    say(
-      strictBox.checked
-        ? '--strict は、uncovered でも止める。'
-        : '--strict なし。uncovered は数えるだけで、止めない。',
-    )
+    say(strictBox.checked ? ui.strictOn : ui.strictOff)
   })
 }
 
 $('#copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('#install').textContent!.trim())
-    $('#copy').textContent = 'コピーした'
+    $('#copy').textContent = ui.copied
   } catch {
-    $('#copy').textContent = 'コピーできなかった'
+    $('#copy').textContent = ui.copyFailed
   }
-  setTimeout(() => ($('#copy').textContent = 'コピー'), 1600)
+  setTimeout(() => ($('#copy').textContent = ui.copy), 1600)
 })
 
 start()

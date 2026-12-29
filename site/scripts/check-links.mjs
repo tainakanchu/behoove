@@ -2,19 +2,20 @@
 // サイト内のリンクは dist/ を、このリポジトリを指す GitHub のリンクは作業ツリーを見る。
 // ほかの外部リンクは確かめない（ネットワークに依存させない）。
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import config from '../astro.config.mjs'
 
 const siteDir = fileURLToPath(new URL('..', import.meta.url))
 const repoDir = resolve(siteDir, '..')
-const distDir = join(siteDir, 'dist')
+// 別の出力先（astro build --outDir）を確かめるときは、引数で渡す
+const distDir = resolve(siteDir, process.argv[2] ?? 'dist')
 const base = config.base.replace(/\/$/, '')
 const repoLink =
   /^https:\/\/github\.com\/tainakanchu\/behoove\/(?:blob|tree|edit)\/main\/([^?#]+)/
 
 if (!existsSync(distDir)) {
-  console.error('dist/ がない。先にビルドする')
+  console.error(`${distDir} がない。先にビルドする`)
   process.exit(1)
 }
 
@@ -33,8 +34,11 @@ function read(file) {
   const ids = new Set()
   const links = []
   for (const [tag] of html.matchAll(/<[a-z][^<>]*(?:"[^"]*"[^<>]*)*>/gi)) {
-    // 404.html の canonical は /404/ を指すが、そのページは作られない
-    if (file.endsWith(`${sep}404.html`) && tag.includes('rel="canonical"')) {
+    // 404.html の canonical と alternate は /404/ を指すが、そのページは作られない
+    if (
+      file.endsWith(`${sep}404.html`) &&
+      /rel="(canonical|alternate)"/.test(tag)
+    ) {
       continue
     }
     for (const [, name, value] of tag.matchAll(/\s(id|href|src)="([^"]*)"/g)) {
@@ -92,11 +96,18 @@ for (const [file, { links }] of pages) {
   }
 }
 
-// docs の Markdown は、すべてページになっていなければならない
-for (const doc of readdirSync(join(repoDir, 'docs'))) {
-  if (!doc.endsWith('.md')) continue
-  const page = join(distDir, doc.slice(0, -3), 'index.html')
-  if (!pages.has(page)) errors.push(`docs/${doc} のページがない`)
+// docs/*.md と docs/ja/*.md は同じ顔ぶれで、すべてページになっていなければならない
+const docNames = (locale) =>
+  readdirSync(join(repoDir, 'docs', locale)).filter((f) => f.endsWith('.md'))
+const names = new Set([...docNames(''), ...docNames('ja')])
+for (const locale of ['', 'ja']) {
+  const docs = new Set(docNames(locale))
+  for (const name of names) {
+    const source = posix.join('docs', locale, name)
+    const page = join(distDir, locale, name.slice(0, -3), 'index.html')
+    if (!docs.has(name)) errors.push(`${source} がない`)
+    else if (!pages.has(page)) errors.push(`${source} のページがない`)
+  }
 }
 
 if (errors.length) {

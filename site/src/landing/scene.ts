@@ -12,7 +12,6 @@ import {
   PCFShadowMap,
   Path,
   PerspectiveCamera,
-  PlaneGeometry,
   Scene,
   ShadowMaterial,
   Shape,
@@ -159,10 +158,7 @@ export class Board {
   private wall = deepen(new MeshLambertMaterial())
   private mask = new MeshBasicMaterial({ colorWrite: false, side: DoubleSide })
   private shade = new ShadowMaterial({ color: '#03170b', opacity: 0.42 })
-  private floor = new Mesh(
-    new PlaneGeometry(1, 1),
-    new MeshBasicMaterial({ color: '#04140b' }),
-  )
+  private bottom = new MeshBasicMaterial({ color: '#04140b' })
   private vw = 1
   private vh = 1
   private pad = 0
@@ -186,8 +182,7 @@ export class Board {
     this.light.shadow.bias = -0.0006
     this.light.shadow.normalBias = 1.5
     this.scene.add(new AmbientLight('#eafff2', 1.35))
-    this.scene.add(this.light, this.light.target, this.slab, this.floor)
-    this.floor.position.z = -DEPTH
+    this.scene.add(this.light, this.light.target, this.slab)
   }
 
   add(block: Block) {
@@ -238,10 +233,10 @@ export class Board {
     shape.lineTo(vw + m, m)
     shape.closePath()
     // 表示されていない要素の穴は、大きさが 0 になる
-    for (const h of holes.filter((h) => h.w > 1 && h.h > 1))
-      shape.holes.push(
-        new Path(outline(h.shape, h.x + h.w / 2, -(h.y + h.h / 2), h.w, h.h)),
-      )
+    const outlines = holes
+      .filter((h) => h.w > 1 && h.h > 1)
+      .map((h) => outline(h.shape, h.x + h.w / 2, -(h.y + h.h / 2), h.w, h.h))
+    for (const points of outlines) shape.holes.push(new Path(points))
     const top = new ShapeGeometry(shape)
     const mask = new Mesh(top, this.mask)
     mask.renderOrder = -10
@@ -259,9 +254,13 @@ export class Board {
       this.wall,
     ])
     walls.receiveShadow = true
-    this.slab.add(mask, shade, walls)
-    this.floor.scale.set(vw + m * 2, docH + m * 2, 1)
-    this.floor.position.set(vw / 2, -docH / 2, -DEPTH)
+    // 底は穴の形にだけ敷く。全面に敷くと、上面の三角形の継ぎ目から透けて点が見える
+    const floor = new Mesh(
+      new ShapeGeometry(outlines.map(toShape)),
+      this.bottom,
+    )
+    floor.position.z = -DEPTH
+    this.slab.add(mask, shade, walls, floor)
   }
 
   private get height() {

@@ -1,4 +1,5 @@
 {
+  "heading.anchorLabel": "「{{title}}」の見出しへのリンク",
   "pagefind.clear_search": "消去",
   "pagefind.load_more": "結果をさらに読み込む",
   "pagefind.search_label": "このサイトを検索",

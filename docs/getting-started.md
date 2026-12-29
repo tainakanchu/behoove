@@ -1,29 +1,29 @@
-# はじめに
+# Getting started
 
-behoove は、Vitest 向けの仕様カバレッジ。コードがどう振る舞うべきか（ストーリー）を先に並べ、テストを紐づけて、どれが検証できているかを調べる。コードカバレッジが数えるのは実行されたコードで、behoove が数えるのは約束した振る舞い。テストのないストーリーは、数字から消えずに uncovered として残る。
+behoove is a specification coverage tool for Vitest. You list the behaviors your code ought to have (stories) up front, link tests to them, and see which ones are verified. Code coverage counts the code your tests ran. behoove counts the behaviors you promised, so a story with no test stays in the numbers as uncovered.
 
-> **実験的な段階。** Vitest 3・4・5 で動く。Node.js 20 以上が必要（24 で確認）。
+> **Status: experimental.** Works with Vitest 3, 4 and 5. Requires Node.js 20 or later (tested on 24).
 
-## インストール
+## Install
 
 ```bash
 pnpm add -D behoove
 ```
 
-プロジェクトには `vitest` が必要で、git リポジトリの中でなければならない。
+Your project needs `vitest` and must be inside a git repository.
 
-## ストーリーを宣言する
+## Declare stories
 
-`*.test-stories.ts` をリポジトリの好きな場所に置いて、ストーリーを書く。
+Write stories in a `*.test-stories.ts` file anywhere in the repository.
 
 ```ts
-// examples/shop/shop.test-stories.ts から抜粋
+// excerpt from examples/shop/shop.test-stories.ts
 import { defineStories } from 'behoove'
 
 export const checkout = defineStories({
   id: 'checkout',
   title: 'Checkout',
-  refs: ['REQ-12'], // 要求 ID やチケットへの任意の参照
+  refs: ['REQ-12'], // optional references to requirements or tickets
   stories: {
     remoteSurcharge: {
       title: 'Shipping to remote islands costs 1,500',
@@ -33,15 +33,15 @@ export const checkout = defineStories({
     },
     receiptLayout: {
       title: 'The receipt shows a breakdown per tax rate',
-      verifiedBy: 'manual-qa', // Vitest の外で確かめる
+      verifiedBy: 'manual-qa', // verified outside Vitest
     },
   },
 })
 ```
 
-## `covers()` で紐づける
+## Link tests with `covers()`
 
-テストの中で `covers()` を呼ぶ。テストの本体はそのまま。
+Call `covers()` inside a test. The test itself stays as it is.
 
 ```ts
 import { expect, it } from 'vitest'
@@ -57,15 +57,15 @@ it('remote islands cost 1,500', () => {
 })
 ```
 
-## 実行する
+## Run
 
 ```bash
 pnpm exec behoove run
 ```
 
-Vitest を実行し、ストーリーと照合する。結果は端末に出し、`.behoove/report.json` と `.behoove/report.html` にも書き出す。`.behoove/` は `.gitignore` に入れておく。
+This runs Vitest and matches the results with your stories. The result is printed to the terminal and written to `.behoove/report.json` and `.behoove/report.html`. Add `.behoove/` to `.gitignore`.
 
-[examples/shop](../examples/shop) の全体を動かすと、次のように出る。
+Running the full example in [examples/shop](../examples/shop) prints:
 
 ```
 Checkout  [REQ-12]
@@ -91,17 +91,17 @@ this run: 1 files / 12 tests, 5 not linked to any story
 gate: OK
 ```
 
-## 結果の読み方
+## Read the results
 
-- **passed** は、紐づいたテストがすべて実行されて通ったという意味。ストーリーの細かさや、アサーションの強さは判定しない。そこはレビューで見る。
-- **uncovered**（紐づくテストがない）、**not-run**（今回の実行に含まれていない）、**unknown**（紐づいたテストが結果に見つからない）は別々に出る。部分実行やテスト名の変更が、成功に見えることはない。
-- **deviation** は、仕様と違う現状を記録してあるストーリー。**external** は、Vitest の外で確かめるストーリー。
-- ゲートは、failed・unknown・deviation-resolved のストーリー、報告された問題、Vitest の失敗で終了コード 1 を返す。`--strict` を付けると、uncovered・not-run・skipped でも止まる。
+- **passed** means every linked test ran and passed. It does not judge whether the story is detailed enough or the assertions are strong enough; that is still up to review.
+- **uncovered** (no linked test), **not-run** (linked tests were not part of this run) and **unknown** (a linked test could not be found in the results) are reported separately, so a partial run or a renamed test does not look like success.
+- **deviation** is a story whose current behavior is recorded as different from the spec. **external** is a story verified outside Vitest.
+- The gate exits with 1 on failed, unknown or deviation-resolved stories, on reported problems, or when Vitest fails. `--strict` also stops on uncovered, not-run and skipped.
 
-すべての状態と問題のコードは[リファレンス](./reference.md#ストーリーの状態)にある。
+All statuses and problem codes are listed in the [reference](./reference.md#story-statuses).
 
-## 次に読むもの
+## Next steps
 
-- [使い方](./guide.md): ストーリーの設計、テストの紐づけ、既知の仕様相違の書き方
-- [リファレンス](./reference.md): コマンド、オプション、状態、ゲート、照合のしくみ
-- [CI で使う](./ci.md): GitHub Actions の例と、ベースブランチとの比較
+- [Guide](./guide.md): designing stories, linking tests, recording known deviations
+- [Reference](./reference.md): commands, options, statuses, gates, how matching works
+- [Using behoove in CI](./ci.md): a GitHub Actions example and comparing with the base branch
