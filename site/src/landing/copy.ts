@@ -100,7 +100,7 @@ export const COPY: Record<Lang, Copy> = {
       steps: [
         {
           title: 'Install',
-          body: 'Works with Vitest 3, 4 and 5 on Node.js 20 or later, inside a git repository.',
+          body: 'Works with Vitest 3, 4 and 5 on Node.js 20.16 or later, inside a git repository.',
         },
         {
           title: 'Write stories',
@@ -200,7 +200,7 @@ export const COPY: Record<Lang, Copy> = {
       steps: [
         {
           title: '入れる',
-          body: 'Vitest 3・4・5 と Node.js 20 以上、git のリポジトリで動く。',
+          body: 'Vitest 3・4・5 と Node.js 20.16 以上、git のリポジトリで動く。',
         },
         {
           title: 'ストーリーを書く',

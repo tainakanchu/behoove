@@ -17,7 +17,8 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createJiti } from 'jiti'
-import ts from 'typescript'
+import * as ts from 'typescript/ast'
+import { API, JsxEmit, type ParsedCommandLine } from 'typescript/sync'
 import {
   diffFails,
   diffReports,
@@ -267,17 +268,31 @@ const isGroup = (value: unknown): value is StoryGroup => {
   return !!g && typeof g === 'object' && typeof g.id === 'string' && !!g.stories
 }
 
+// TypeScript の API は、裏で TypeScript のプロセスを 1 つ動かして応答する。使うまで起動しない
+let tsApi: API | undefined
+const getTsApi = () => (tsApi ??= new API({ cwd: ROOT }))
+
+const findUp = (name: string, from = process.cwd()): string | undefined => {
+  const file = path.join(from, name)
+  if (existsSync(file)) return file
+  const parent = path.dirname(from)
+  return parent === from ? undefined : findUp(name, parent)
+}
+
 /** ストーリーファイルを読み込む関数を作る。tsconfig.json は、実行したディレクトリから上に探す */
 const createStoryLoader = () => {
-  const tsconfig = ts.findConfigFile(process.cwd(), ts.sys.fileExists)
+  const tsconfig = findUp('tsconfig.json')
   const { jsx, jsxImportSource, jsxFactory, jsxFragmentFactory } = tsconfig
-    ? ts.parseJsonConfigFileContent(
-        ts.readConfigFile(tsconfig, ts.sys.readFile).config,
+    ? getTsApi().parseJsonConfigFileContent(
         // 使うのは compilerOptions だけなので、対象のファイルは列挙しない
-        { ...ts.sys, readDirectory: () => [] },
-        path.dirname(tsconfig),
+        {
+          ...(getTsApi().readConfigFile(tsconfig).config as object),
+          files: [],
+          include: [],
+        },
+        { configFileName: tsconfig },
       ).options
-    : ({} as ts.CompilerOptions)
+    : ({} as ParsedCommandLine['options'])
   const jiti = createJiti(import.meta.url, {
     // 変換した結果をディスク（node_modules/.cache や一時ディレクトリ）に残さない
     fsCache: false,
@@ -285,7 +300,7 @@ const createStoryLoader = () => {
     interopDefault: false,
     tsconfigPaths: tsconfig ?? false,
     jsx:
-      jsx === ts.JsxEmit.ReactJSX || jsx === ts.JsxEmit.ReactJSXDev
+      jsx === JsxEmit.ReactJSX || jsx === JsxEmit.ReactJSXDev
         ? { runtime: 'automatic', importSource: jsxImportSource }
         : { pragma: jsxFactory, pragmaFrag: jsxFragmentFactory },
   })
@@ -449,12 +464,9 @@ const collectLinks = (
     ),
   ).filter((f) => /\b(covers|pinsCurrent)\b/.test(readFileSync(f, 'utf8')))
   for (const file of testFiles) {
-    const src = ts.createSourceFile(
-      file,
-      readFileSync(file, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-    )
+    // BOM が付いたままだと、文字の位置が 1 つずれる
+    const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
+    const src = getTsApi().createSourceFile(file, text).sourceFile
     const rel = path.relative(ROOT, file)
 
     // ストーリー: import 名 -> export キー、名前空間 import -> ファイル
@@ -599,7 +611,7 @@ const collectLinks = (
           )
         }
       }
-      ts.forEachChild(node, visit)
+      node.forEachChild(visit)
     }
     visit(src)
   }
