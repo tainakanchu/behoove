@@ -197,9 +197,27 @@ describe('引数', () => {
   const fixture = fixtureDir('clean')
   const ok = resultsJson(fixture, 'a.test.ts', groupEntries({ ok: 'passed' }))
 
-  it('-- より後ろは解釈しない', () => {
-    const { status } = checkRaw(fixture, ok, '--', '--exclude', 'a.test.ts')
-    expect(status['fx.ok']).toBe('passed')
+  it('-- より後ろは解釈せず、Vitest に渡す', { timeout: 60_000 }, () => {
+    const r = cli(
+      'run',
+      '--root',
+      fixture,
+      '--json',
+      '--',
+      '--exclude',
+      'a.test.ts',
+      '--passWithNoTests',
+    )
+    // behoove が --exclude を解釈すると、紐づけごと消えて uncovered になる
+    expect(JSON.parse(r.stdout).stories).toContainEqual(
+      expect.objectContaining({ id: 'fx.ok', status: 'not-run' }),
+    )
+  })
+
+  it('check は Vitest を動かさないので、-- より後ろの引数を受け付けない', () => {
+    const args = ['check', '--root', fixture, '--results', writeResults(ok)]
+    expect(cli(...args).status).toBe(0)
+    expect(cli(...args, '--', 'a.test.ts').status).toBe(2)
   })
 
   it('--root=<dir> の形も受け付ける', () => {
@@ -238,6 +256,25 @@ it('標準出力がパイプでも、長いレポートを最後まで書き出�
   const { report, code } = checkRaw(root, { testResults: [] })
   expect(report.stories).toHaveLength(ids.length)
   expect(code).toBe(0)
+})
+
+it('refs のないグループの見出しに、空のかっこを出さない', () => {
+  const root = tempFiles({
+    'a.test-stories.ts': `import { defineStories } from ${JSON.stringify(path.join(repo, 'src/index.ts'))}
+export const a = defineStories({ id: 'a', title: 'No refs', stories: { x: { title: 'x' } } })
+export const b = defineStories({ id: 'b', title: 'With refs', refs: ['R-1', 'R-2'], stories: { x: { title: 'x' } } })`,
+  })
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  const { stdout } = cli(
+    'check',
+    '--root',
+    root,
+    '--results',
+    writeResults({ testResults: [] }),
+  )
+  expect(stdout.split('\n')).toEqual(
+    expect.arrayContaining(['No refs', 'With refs  [R-1, R-2]']),
+  )
 })
 
 describe('HTML レポート', () => {

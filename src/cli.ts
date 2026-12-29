@@ -140,6 +140,8 @@ const parseArgs = (argv: string[]): Options => {
   } else if (o.format !== 'text' || o.allowRemoved) {
     fail('--format and --allow-removed are only for diff')
   }
+  if (o.cmd === 'check' && vitestArgs.length)
+    fail('arguments after -- are only for run (check does not run Vitest)')
   return o
 }
 
@@ -868,7 +870,8 @@ const printText = (report: Awaited<ReturnType<typeof join>>) => {
   for (const s of report.stories) {
     if (s.group !== group) {
       group = s.group
-      console.log(`\n${group}  [${s.refs.join(', ')}]`)
+      const refs = s.refs.length ? `  [${s.refs.join(', ')}]` : ''
+      console.log(`\n${group}${refs}`)
     }
     console.log(
       `  ${MARK[s.status].padEnd(13)} ${s.title}${s.status === 'external' ? ` (${s.verifiedBy})` : ''}`,
