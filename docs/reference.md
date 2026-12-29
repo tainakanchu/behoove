@@ -7,29 +7,29 @@ This page lists the CLI commands and options, story statuses, gate conditions an
 ```bash
 behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]... [-- <vitest args>]
 behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]...
-behoove diff  <base report.json> [<head report.json>] [--format text|markdown|json] [--allow-removed]
+behoove diff  <base report.json> [<head report.json>] [--root <dir>] [--format text|markdown|json] [--allow-removed]
 ```
 
 | Command | What it does                                                                                                                                                               |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `run`   | Runs Vitest with the JSON reporter and matches the results with the stories. Deletes the previous results before running. Exits with 2 if Vitest did not write any results |
 | `check` | Does not run tests. Matches again using the results given with `--results` (or the previous `.behoove/results.json` if omitted)                                            |
-| `diff`  | Compares two reports. If the second one is omitted, compares with `.behoove/report.json`                                                                                   |
+| `diff`  | Compares two reports. If the second one is omitted, compares with `.behoove/report.json` under `--root`                                                                    |
 
 When to use `run` or `check`: use `run` to run Vitest. Use `check` when you have only edited stories, or when you want to match using only results files created separately (Playwright, e2e, `cargo test` and so on).
 
 ### Options
 
-| Option                            | Commands   | Meaning                                                                                        |
-| --------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
-| `--strict`                        | run, check | Also stop the gate on uncovered, not-run and skipped                                           |
-| `--json`                          | run, check | Print the report as JSON to stdout                                                             |
-| `--root <dir>`                    | run, check | Target directory (default: the git top level). `--root=<dir>` also works                       |
-| `--exclude <pathspec>`            | run, check | Path to exclude from scanning (a git pathspec). Can be repeated                                |
-| `--results <file>`                | run, check | Results file to match with. Can be repeated. With `run`, these are added to the Vitest results |
-| `--format <text\|markdown\|json>` | diff       | Output format (default: text)                                                                  |
-| `--allow-removed`                 | diff       | Do not stop the gate on removed stories                                                        |
-| `-- <args>`                       | run        | Everything after this is passed to Vitest and not interpreted by behoove                       |
+| Option                            | Commands         | Meaning                                                                                        |
+| --------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| `--strict`                        | run, check       | Also stop the gate on uncovered, not-run and skipped                                           |
+| `--json`                          | run, check       | Print the report as JSON to stdout                                                             |
+| `--root <dir>`                    | run, check, diff | Target directory (default: the git top level). `--root=<dir>` also works                       |
+| `--exclude <pathspec>`            | run, check       | Path to exclude from scanning (a git pathspec). Can be repeated                                |
+| `--results <file>`                | run, check       | Results file to match with. Can be repeated. With `run`, these are added to the Vitest results |
+| `--format <text\|markdown\|json>` | diff             | Output format (default: text)                                                                  |
+| `--allow-removed`                 | diff             | Do not stop the gate on removed stories                                                        |
+| `-- <args>`                       | run              | Everything after this is passed to Vitest and not interpreted by behoove                       |
 
 An unknown option, an option missing its value, or an option that does not apply to the command exits with 2.
 
@@ -154,7 +154,7 @@ The format is detected from the contents.
 
 For `cargo test`, behoove reads a log with stdout and stderr saved together (`cargo test --no-fail-fast 2>&1 | tee <file>`). The log may contain colors. behoove exits with 2 on a log without `Running …` lines (only stdout was saved, or `cargo test` was given `--quiet` or `--verbose`) and on a log without results, for example because compilation failed. It prints a warning when the number of results it read does not match the `test result:` line (`cargo test -- --quiet`, a test process that crashed partway, and so on), and when part of a log made of several concatenated runs failed to compile.
 
-Both Playwright and e2e report a `test.fail` test that failed as expected as passed, so it can be treated the same way as Vitest's `it.fails`. File paths in Playwright and e2e results are relative. Playwright paths are resolved from `config.rootDir` in the results. e2e paths are resolved from the location of the results file (the parent of `.e2e/`) or from `--root`.
+Both Playwright and e2e report a `test.fail` test that failed as expected as passed, so it can be treated the same way as Vitest's `it.fails`. File paths in Playwright and e2e results are relative. Playwright paths are resolved from `config.rootDir` in the results. e2e paths, and Playwright paths not found there, are resolved from the location of the results file (for e2e, the parent of `.e2e/`) or from `--root`.
 
 ### Which files are scanned
 

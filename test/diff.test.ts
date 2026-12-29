@@ -10,7 +10,7 @@ import {
   formatDiffText,
   type ReportStory,
 } from '../src/diff.ts'
-import { runCli } from './helpers.ts'
+import { runCli, tempFiles } from './helpers.ts'
 
 const story = (
   id: string,
@@ -73,6 +73,22 @@ it('テキストと Markdown で同じ件数を出す', () => {
   expect(formatDiffText(d)).toContain('spec changed (2)')
   expect(formatDiffMarkdown(d)).toContain('**Spec changed** (2)')
   expect(formatDiffText(diffReports(base, base))).toBe('no changes')
+})
+
+it('2 つ目のレポートを省くと、--root の下の report.json と比べる', () => {
+  const root = tempFiles({
+    'base.json': JSON.stringify(base),
+    '.behoove/report.json': JSON.stringify(head),
+  })
+  const r = runCli(
+    'diff',
+    path.join(root, 'base.json'),
+    '--root',
+    root,
+    '--format',
+    'json',
+  )
+  expect(JSON.parse(r.stdout).worse).toHaveLength(1)
 })
 
 it('CLI は悪化があると終了コード 1 を返す', () => {

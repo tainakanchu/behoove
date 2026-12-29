@@ -7,29 +7,29 @@ CLI のコマンドとオプション、ストーリーの状態、ゲートの�
 ```bash
 behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]... [-- <vitest の引数>]
 behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]...
-behoove diff  <base の report.json> [<head の report.json>] [--format text|markdown|json] [--allow-removed]
+behoove diff  <base の report.json> [<head の report.json>] [--root <dir>] [--format text|markdown|json] [--allow-removed]
 ```
 
 | コマンド | すること                                                                                                                                  |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `run`    | Vitest を JSON reporter つきで実行し、結果とストーリーを照合する。実行前に前回の結果を消す。Vitest が結果を書かなかったときは終了コード 2 |
 | `check`  | テストは実行せず、`--results` の結果（省くと前回の `.behoove/results.json`）と照合し直す                                                  |
-| `diff`   | 2 つのレポートを比べる。2 つ目を省くと `.behoove/report.json` と比べる                                                                    |
+| `diff`   | 2 つのレポートを比べる。2 つ目を省くと `--root` の下の `.behoove/report.json` と比べる                                                    |
 
 `run` と `check` の使い分け: Vitest を流すなら `run`。ストーリーだけを書き換えたときや、別に作った結果ファイル（Playwright・e2e・`cargo test` など）だけで照合するときは `check`。
 
 ### オプション
 
-| オプション                        | 使えるコマンド | 意味                                                                             |
-| --------------------------------- | -------------- | -------------------------------------------------------------------------------- |
-| `--strict`                        | run, check     | uncovered・not-run・skipped でもゲートを止める                                   |
-| `--json`                          | run, check     | レポートの JSON を標準出力に出す                                                 |
-| `--root <dir>`                    | run, check     | 対象のディレクトリ（既定は git のトップレベル）。`--root=<dir>` の形も使える     |
-| `--exclude <pathspec>`            | run, check     | 走査から外すパス（git の pathspec）。複数指定できる                              |
-| `--results <file>`                | run, check     | 照合に使う結果ファイル。複数指定できる。`run` では Vitest の結果に足して合わせる |
-| `--format <text\|markdown\|json>` | diff           | 出力の形式（既定は text）                                                        |
-| `--allow-removed`                 | diff           | ストーリーの削除ではゲートを止めない                                             |
-| `-- <引数>`                       | run            | 後ろはすべて Vitest に渡し、behoove は解釈しない                                 |
+| オプション                        | 使えるコマンド   | 意味                                                                             |
+| --------------------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| `--strict`                        | run, check       | uncovered・not-run・skipped でもゲートを止める                                   |
+| `--json`                          | run, check       | レポートの JSON を標準出力に出す                                                 |
+| `--root <dir>`                    | run, check, diff | 対象のディレクトリ（既定は git のトップレベル）。`--root=<dir>` の形も使える     |
+| `--exclude <pathspec>`            | run, check       | 走査から外すパス（git の pathspec）。複数指定できる                              |
+| `--results <file>`                | run, check       | 照合に使う結果ファイル。複数指定できる。`run` では Vitest の結果に足して合わせる |
+| `--format <text\|markdown\|json>` | diff             | 出力の形式（既定は text）                                                        |
+| `--allow-removed`                 | diff             | ストーリーの削除ではゲートを止めない                                             |
+| `-- <引数>`                       | run              | 後ろはすべて Vitest に渡し、behoove は解釈しない                                 |
 
 知らないオプション、値のないオプション、コマンドに合わないオプションは終了コード 2。
 
@@ -154,7 +154,7 @@ passed から external への変更も悪化に数える。テストを外して
 
 `cargo test` の出力は、stdout と stderr を 1 つにまとめて保存したものを読む（`cargo test --no-fail-fast 2>&1 | tee <file>`）。色が付いていてもよい。`Running …` の行がない記録（stdout だけを保存した、`cargo test` に `--quiet` や `--verbose` を付けた）と、コンパイルの失敗などで結果のない記録は、終了コード 2 で止まる。読めた結果の件数が `test result:` の行と合わないとき（`cargo test -- --quiet`、テストのプロセスが途中で落ちた、など）と、つなげて保存した記録の一部がコンパイルに失敗しているときは警告する。
 
-`test.fail` が期待どおり失敗したテストは、Playwright・e2e とも passed として書き出されるので、Vitest の `it.fails` と同じように扱える。Playwright と e2e の結果は、ファイルのパスが相対で書かれている。Playwright は結果の `config.rootDir`、e2e は結果ファイルの置き場所（`.e2e/` の親）か `--root` を基準に解決する。
+`test.fail` が期待どおり失敗したテストは、Playwright・e2e とも passed として書き出されるので、Vitest の `it.fails` と同じように扱える。Playwright と e2e の結果は、ファイルのパスが相対で書かれている。Playwright は結果の `config.rootDir` を基準に解決する。e2e のパスと、そこで見つからない Playwright のパスは、結果ファイルの置き場所（e2e は `.e2e/` の親）か `--root` を基準に解決する。
 
 ### 探すファイル
 

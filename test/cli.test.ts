@@ -220,6 +220,12 @@ describe('引数', () => {
     expect(cli(...args, '--', 'a.test.ts').status).toBe(2)
   })
 
+  it('diff 専用のオプションは、既定値と同じ値でも check では受け付けない', () => {
+    const r = cli('check', '--format', 'text')
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('only for diff')
+  })
+
   it('--root=<dir> の形も受け付ける', () => {
     const r = cli(
       'check',
