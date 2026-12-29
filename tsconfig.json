@@ -9,6 +9,13 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src", "examples", "test", "vitest.config.ts"],
+  "include": [
+    "src",
+    "examples",
+    "specs",
+    "test",
+    "site/test",
+    "vitest.config.ts"
+  ],
   "exclude": ["test/fixtures"]
 }

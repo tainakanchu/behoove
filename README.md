@@ -145,8 +145,9 @@ A misspelled ID still compiles, so behoove reports it as `unknown-story` and sto
 
 ## Documentation
 
-The detailed documentation is in Japanese.
+The documentation site is at <https://tainakanchu.github.io/behoove/>. The detailed documentation is in Japanese.
 
+- [Getting started](./docs/getting-started.md): install, declare stories, link tests, run
 - [Guide](./docs/guide.md): writing stories, linking tests, reading results, known deviations
 - [Reference](./docs/reference.md): commands, options, statuses, gates, problem codes, how matching works
 - [CI](./docs/ci.md): GitHub Actions, comparing with the base branch, exit codes

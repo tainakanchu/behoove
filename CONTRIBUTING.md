@@ -13,6 +13,19 @@ pnpm build       # emit JavaScript and type definitions to dist/
 - CI runs the tests on Linux, macOS and Windows with Vitest 3, 4 and 5.
 - Please add a test that reproduces the problem when fixing a bug in matching or gating.
 
+## Documentation site
+
+`site/` is an Astro + Starlight site published to <https://tainakanchu.github.io/behoove/>. It needs Node.js 22.23.4 or later.
+
+```bash
+pnpm stories                             # the landing page reads .behoove/report.json
+pnpm --filter @behoove/site dev          # http://localhost:4321/behoove/
+pnpm --filter @behoove/site build
+pnpm --filter @behoove/site check:links  # after a build
+```
+
+The documentation pages are generated from `docs/*.md`, so edit those files. Each file starts with an H1, which becomes the page title, and has no frontmatter. To add a page, create the file and add it to the sidebar in `site/astro.config.mjs`.
+
 ## Releasing
 
 Releases are published to npm from GitHub Actions with [trusted publishing](https://docs.npmjs.com/trusted-publishers/) (OIDC). No npm token is stored in the repository.

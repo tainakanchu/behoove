@@ -24,9 +24,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      # ドキュメントサイト（site/）の依存は入れない。pages.yml で扱う
+      - run: pnpm install --frozen-lockfile --filter behoove
       - if: matrix.vitest != '5'
-        run: pnpm add -D vitest@${{ matrix.vitest }}
+        run: pnpm add -w -D vitest@${{ matrix.vitest }}
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

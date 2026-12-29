@@ -1,0 +1,11 @@
+packages:
+  - site
+
+# インストール時のビルドスクリプトは、ここに挙げたものだけ実行する
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+
+overrides:
+  # mdx 8.2 は markdown-satteri 0.5 を要求し、Starlight 0.43 の 0.4 と合わない。Starlight が追いついたら外す
+  '@astrojs/starlight>@astrojs/mdx': ~8.1.6

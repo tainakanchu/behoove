@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { claims } from '../specs/landing.test-stories.ts'
+import { covers } from '../src/index.ts'
 import { repo, runCli, tempFiles } from './helpers.ts'
 
 const fixtureDir = (name: string) => path.join(repo, 'test/fixtures', name)
@@ -83,6 +85,7 @@ const base = {
 }
 
 it('各ストーリーの状態を判定する', () => {
+  covers(claims.stories.staysUncovered)
   const { status } = check(base)
   expect(status).toEqual({
     'fx.ok': 'passed',
@@ -107,12 +110,14 @@ it('未定義のストーリーを問題として報告する', () => {
 })
 
 it('紐づけ率と成功率は external を除いて数え、deviation は成功に数えない', () => {
+  covers(claims.stories.staysUncovered)
   const { report } = check(base)
   expect(report.summary.linkRate).toBe('6/7 (86%)')
   expect(report.summary.passRate).toBe('1/7 (14%)')
 })
 
 it('結果にないテストは unknown になり、ゲートを止める', () => {
+  covers(claims.stories.lostTestIsNotSuccess)
   const { ok: _, ...rest } = base
   const { status, code } = check(rest)
   expect(status['fx.ok']).toBe('unknown')

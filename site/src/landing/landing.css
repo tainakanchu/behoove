@@ -1,0 +1,689 @@
+:root {
+  --slab-ok: #2fd07f;
+  --slab-fail: #ff5b3d;
+  --slab: var(--slab-ok);
+  --ink: #04140b;
+  --deep: #04140b;
+  --paper: #fbfaf4;
+  --mono: 'Martian Mono Variable', ui-monospace, Menlo, Consolas, monospace;
+  --gutter: clamp(20px, 5vw, 72px);
+  --hole: clamp(140px, 24vw, 330px);
+  /* ワードマークの 1 文字の幅 */
+  --u: calc(
+    (min(100vw, 1240px + var(--gutter) * 2) - var(--gutter) * 2) / 7.48
+  );
+}
+:root[data-gate='fail'] {
+  --slab: var(--slab-fail);
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--slab);
+  color: var(--ink);
+}
+body {
+  position: relative;
+  margin: 0;
+  overflow-x: clip;
+  background: var(--slab);
+  font:
+    500 17px/1.85 'Zen Kaku Gothic New',
+    'Hiragino Sans',
+    sans-serif;
+  font-feature-settings: 'palt';
+  transition: background-color 0.3s;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+ol,
+ul {
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 3px;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.8em;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+::selection {
+  background: var(--ink);
+  color: var(--slab);
+}
+
+.wrap {
+  width: min(100%, calc(1240px + var(--gutter) * 2));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* 板。文字より手前に描くが、上面は透明で、操作は下の HTML に通す */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  pointer-events: none;
+}
+#board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+#handles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+.handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.handle.is-drag {
+  cursor: grabbing;
+}
+.handle:focus-visible {
+  outline-offset: 10px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 22px;
+  font: 500 12px/1.6 var(--mono);
+}
+.top nav {
+  display: flex;
+  gap: 24px;
+  font:
+    700 15px/1.4 'Zen Kaku Gothic New',
+    sans-serif;
+}
+
+/* ---- 最初の画面 ---- */
+.hero {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  column-gap: 48px;
+  padding-top: clamp(28px, 6vh, 70px);
+}
+h1 {
+  grid-column: 1 / -1;
+  --gap: 0.08;
+  display: flex;
+  align-items: end;
+  gap: calc(var(--u) * var(--gap));
+  font-size: var(--u);
+  line-height: 1;
+}
+.letter {
+  display: block;
+  width: var(--u);
+  height: var(--u);
+  text-align: center;
+}
+.letter-b,
+.letter-h {
+  height: calc(var(--u) * 1.55);
+}
+.is-solid .letter {
+  color: transparent;
+  user-select: none;
+}
+.lead {
+  padding-top: clamp(32px, 6vh, 64px);
+}
+.catch {
+  font-size: clamp(30px, 4.5vw, 62px);
+  font-weight: 900;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+.what {
+  max-width: 34em;
+  margin-top: 20px;
+}
+.report {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 36px;
+  align-items: center;
+  padding-top: clamp(32px, 6vh, 64px);
+}
+.report dl {
+  display: grid;
+  gap: 14px;
+}
+dt,
+.status {
+  font: 600 13px/1.6 var(--mono);
+}
+.report small {
+  display: block;
+  font-size: 14px;
+}
+.is-solid:not([data-jam]) .report small {
+  display: none;
+}
+.peg-o {
+  width: var(--u);
+  aspect-ratio: 1;
+}
+.rule {
+  grid-column: 1 / -1;
+  max-width: 44em;
+  padding-top: clamp(40px, 8vh, 90px);
+  font-weight: 700;
+}
+.resolved {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 24px 48px;
+  align-items: center;
+  margin-top: 40px;
+}
+.resolved[hidden] {
+  display: none;
+}
+.resolved strong {
+  display: block;
+  font-size: clamp(26px, 3.4vw, 44px);
+  font-weight: 900;
+  line-height: 1.4;
+}
+.record,
+.panel {
+  padding: 20px 22px;
+  background: var(--deep);
+  color: #dff5e8;
+}
+.record {
+  display: grid;
+  font-size: 15px;
+}
+.record button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 4px -22px;
+  padding: 8px 22px;
+  border: 0;
+  background: #ffc400;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.record button span {
+  font-weight: 700;
+}
+.record button:hover code {
+  text-decoration: line-through;
+}
+
+/* ---- 主張 ---- */
+.claim {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: center;
+  column-gap: 24px;
+  padding-block: clamp(70px, 13vh, 150px);
+}
+.hole,
+.peg {
+  display: block;
+}
+.claim .hole,
+.claim .peg {
+  width: var(--hole);
+  aspect-ratio: 1;
+}
+.claim > * {
+  grid-row: 1;
+}
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+}
+.status code {
+  font-weight: 400;
+  font-size: 12px;
+}
+h2 {
+  font-size: clamp(25px, 2.8vw, 38px);
+  font-weight: 900;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.claim h2 {
+  margin: 10px 0 14px;
+}
+.claim .text {
+  max-width: 33em;
+}
+.evidence {
+  margin-top: 18px;
+}
+.is-solid .claim:not(.is-linked) .evidence {
+  visibility: hidden;
+}
+.evidence p {
+  font-size: 14px;
+  font-weight: 700;
+}
+.evidence li {
+  margin-top: 6px;
+  line-height: 1.55;
+}
+.evidence a {
+  display: block;
+  text-decoration: none;
+}
+.evidence a span {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  font-size: 15px;
+}
+.evidence a code {
+  display: block;
+  font-size: 11.5px;
+}
+/* ワードマークの o に刺さっているブロックの穴なので、文字に合わせた大きさにする */
+.claim-1 .hole,
+.claim-1 .peg {
+  width: calc(var(--u) * 1.12);
+}
+.claim-1 .hole {
+  grid-column: 1 / 5;
+  justify-self: center;
+}
+.claim-1 .text {
+  grid-column: 5 / 10;
+}
+.claim-1 .peg {
+  grid-column: 10 / 13;
+  align-self: end;
+  justify-self: center;
+}
+.missing {
+  display: none;
+  grid-column: 10 / 13;
+  align-self: center;
+  font-size: 15px;
+}
+.is-solid[data-jam] .missing {
+  display: block;
+}
+.claim-2 .hole {
+  grid-column: 9 / 13;
+  justify-self: end;
+  width: calc(var(--hole) * 1.25);
+  aspect-ratio: 1.6;
+}
+.claim-2 .text {
+  grid-column: 1 / 6;
+}
+.claim-2 .peg {
+  grid-column: 6 / 9;
+  width: calc(var(--hole) * 1.25);
+  aspect-ratio: 1.6;
+  align-self: end;
+  justify-self: center;
+}
+.claim-3 .peg {
+  grid-column: 1 / 4;
+  align-self: start;
+}
+.claim-3 .hole {
+  grid-column: 4 / 8;
+  justify-self: center;
+}
+.claim-3 .text {
+  grid-column: 8 / 13;
+}
+.claim-4 .text {
+  grid-column: 2 / 7;
+}
+.claim-4 .hole {
+  grid-column: 7 / 10;
+}
+.claim-4 .peg {
+  grid-column: 10 / 13;
+  justify-self: end;
+  align-self: start;
+}
+
+/* ---- テストのない主張 ---- */
+.void {
+  padding-top: clamp(60px, 12vh, 140px);
+}
+.void h2 {
+  margin-top: 8px;
+  font-size: clamp(34px, 7.4vw, 104px);
+  line-height: 1.2;
+}
+.void .hole {
+  width: min(94vw, 118vh, 1180px);
+  aspect-ratio: 1.32;
+  margin: clamp(10px, 3vh, 40px) auto;
+}
+.void .after {
+  max-width: 44em;
+}
+
+/* ---- 始め方 ---- */
+.start {
+  padding-top: clamp(90px, 18vh, 200px);
+}
+.start > h2,
+.outside h2 {
+  font-size: clamp(30px, 4.5vw, 62px);
+  line-height: 1.3;
+}
+.start li {
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  gap: 16px 48px;
+  padding-top: 44px;
+}
+.start h3 {
+  font-size: 22px;
+  font-weight: 900;
+}
+.panel {
+  min-width: 0;
+}
+.panel pre {
+  margin: 0;
+  overflow-x: auto;
+  background: none !important;
+  font: 400 13px/1.8 var(--mono);
+}
+.panel pre code {
+  font-size: inherit;
+}
+.install {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  align-self: start;
+}
+.install code {
+  font-size: clamp(14px, 1.7vw, 20px);
+}
+.install button {
+  flex: none;
+  padding: 6px 16px;
+  border: 0;
+  background: var(--slab);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.outside {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px 48px;
+  align-items: end;
+  padding-top: clamp(90px, 18vh, 200px);
+}
+.outside h2 {
+  margin: 8px 0 14px;
+}
+.outside nav a {
+  display: grid;
+  grid-template-columns: 8em 1fr;
+  gap: 4px 20px;
+  align-items: baseline;
+  padding: 14px 0;
+  text-decoration: none;
+}
+.outside nav b {
+  font-size: 20px;
+  font-weight: 900;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.outside nav a:hover b {
+  text-decoration-thickness: 4px;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 32px;
+  padding-block: clamp(80px, 14vh, 150px) 130px;
+  font-size: 15px;
+}
+
+/* ---- 照合結果 ---- */
+.hud {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: none;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 4px 28px;
+  padding: 11px var(--gutter);
+  background: var(--deep);
+  color: #dff5e8;
+  font: 400 12px/1.6 var(--mono);
+}
+.is-solid .hud {
+  display: grid;
+}
+.hud b {
+  color: var(--slab);
+  font-weight: 700;
+}
+#say {
+  font:
+    500 14px/1.5 'Zen Kaku Gothic New',
+    sans-serif;
+}
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 34px;
+}
+.hud label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.hud input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--slab);
+}
+.hud button {
+  padding: 4px 14px;
+  border: 1px solid currentColor;
+  background: none;
+  font:
+    700 13px/1.6 'Zen Kaku Gothic New',
+    sans-serif;
+  cursor: pointer;
+}
+.hud button:hover {
+  background: #dff5e8;
+  color: var(--ink);
+}
+.hud :focus-visible {
+  outline-color: var(--slab);
+}
+
+/* WebGL が使えないときは、穴もブロックもない平らなページとして読ませる */
+html:not(.is-solid) .hole,
+html:not(.is-solid) .peg,
+html:not(.is-solid) .rule {
+  display: none;
+}
+html:not(.is-solid) h1 {
+  gap: 0;
+}
+html:not(.is-solid) .letter {
+  width: auto;
+  height: auto;
+  font-weight: 900;
+}
+
+@media (max-width: 800px) {
+  body {
+    font-size: 16px;
+  }
+  :root {
+    --hole: 36vw;
+    /* beho / ove の 2 段 */
+    --u: calc((100vw - var(--gutter) * 2) / 4.24);
+  }
+  .top > span {
+    display: none;
+  }
+  .top {
+    justify-content: flex-end;
+  }
+  .hero,
+  .resolved,
+  .start li,
+  .outside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  h1 {
+    flex-wrap: wrap;
+  }
+  .report {
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+  }
+  .report .peg {
+    order: 2;
+  }
+  .claim {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 50px;
+  }
+  .claim {
+    row-gap: 0;
+  }
+  .claim .text {
+    display: contents;
+  }
+  .claim .text > * {
+    grid-column: 1 / -1;
+  }
+  .claim .hole,
+  .claim .peg,
+  .claim .missing {
+    margin-block: 40px;
+  }
+  .claim .evidence {
+    grid-row: 5;
+    margin: 0;
+  }
+  .missing {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  .claim .hole {
+    grid-column: 1;
+    grid-row: 4;
+    justify-self: start;
+    align-self: center;
+  }
+  .claim .peg {
+    grid-column: 2;
+    grid-row: 4;
+    justify-self: end;
+    align-self: center;
+  }
+  .claim-2 .hole,
+  .claim-2 .peg {
+    width: 40vw;
+  }
+  .claim-3 .hole {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .claim-3 .peg {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .panel pre {
+    font-size: 11.5px;
+  }
+  .record {
+    font-size: 13px;
+  }
+  .outside nav a {
+    grid-template-columns: 1fr;
+  }
+  .hud {
+    grid-template-columns: auto 1fr;
+    gap: 2px 16px;
+    padding: 9px 16px;
+    font-size: 10.5px;
+  }
+  #say {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+  #say:empty {
+    display: none;
+  }
+  .hud-actions {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}

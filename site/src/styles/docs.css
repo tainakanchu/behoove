@@ -1,0 +1,36 @@
+/*
+ * Starlight の配色の上書き。アクセントは「検証済み」のグリーン系。
+ * https://starlight.astro.build/guides/css-and-tailwind/#color-theme-editor
+ */
+:root {
+  --sl-color-accent-low: #0d2e1d;
+  --sl-color-accent: #15803d;
+  --sl-color-accent-high: #7eebad;
+  /* グレーも、トップページの穴の色（#04140b）に寄せる */
+  --sl-color-gray-1: #e4eee8;
+  --sl-color-gray-2: #bdcdc3;
+  --sl-color-gray-3: #87998e;
+  --sl-color-gray-4: #46584d;
+  --sl-color-gray-5: #24332a;
+  --sl-color-gray-6: #112018;
+  --sl-color-black: #08140d;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d3f5de;
+  --sl-color-accent: #137a39;
+  --sl-color-accent-high: #0b3d20;
+  --sl-color-gray-1: #14251b;
+  --sl-color-gray-2: #26382d;
+  --sl-color-gray-3: #46584d;
+  --sl-color-gray-4: #7a8d81;
+  --sl-color-gray-5: #bdcdc3;
+  --sl-color-gray-6: #e4eee8;
+  --sl-color-gray-7: #f1f7f3;
+  --sl-color-black: #ffffff;
+}
+
+/* 日本語の短い見出し（「コマンド」など）が、表の狭い列で途中改行しないようにする */
+.sl-markdown-content th {
+  white-space: nowrap;
+}

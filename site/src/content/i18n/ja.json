@@ -1,0 +1,9 @@
+{
+  "pagefind.clear_search": "消去",
+  "pagefind.load_more": "結果をさらに読み込む",
+  "pagefind.search_label": "このサイトを検索",
+  "pagefind.zero_results": "「[SEARCH_TERM]」は見つからなかった",
+  "pagefind.many_results": "「[SEARCH_TERM]」の結果 [COUNT] 件",
+  "pagefind.one_result": "「[SEARCH_TERM]」の結果 [COUNT] 件",
+  "pagefind.searching": "「[SEARCH_TERM]」を検索中…"
+}
