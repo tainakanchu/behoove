@@ -22,6 +22,7 @@ pnpm stories                             # the landing page reads .behoove/repor
 pnpm --filter @behoove/site dev          # http://localhost:4321/behoove/
 pnpm --filter @behoove/site build
 pnpm --filter @behoove/site check:links  # after a build
+pnpm --filter @behoove/site render:images  # redraw the README banner and OGP images (needs the dev server)
 ```
 
 The documentation pages are generated from `docs/*.md` (English) and `docs/ja/*.md` (Japanese), so edit those files. When you change `docs/*.md`, update the matching file in `docs/ja/` too. Each file starts with an H1, which becomes the page title, and has no frontmatter. To add a page, create the file and add it to the sidebar in `site/astro.config.mjs`.

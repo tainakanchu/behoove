@@ -1,4 +1,6 @@
-# behoove
+<h1>
+  <a href="https://tainakanchu.github.io/behoove/"><img src="./.github/banner.png" alt="behoove" width="100%"></a>
+</h1>
 
 Specification coverage for Vitest. Declare the behaviors your code ought to have, link your existing tests to them, and see which ones are verified.
 
