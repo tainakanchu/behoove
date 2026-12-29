@@ -41,7 +41,7 @@
   },
   "dependencies": {
     "jiti": "^2.7.0",
-    "typescript": "^5.9.0"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
