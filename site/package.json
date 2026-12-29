@@ -1,0 +1,28 @@
+{
+  "name": "@behoove/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "check:links": "node scripts/check-links.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "@fontsource/zen-kaku-gothic-new": "^5.3.2",
+    "astro": "^7.5.3",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

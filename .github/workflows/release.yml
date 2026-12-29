@@ -38,7 +38,8 @@ jobs:
 
       # trusted publishing には npm 11.5.1 以上が要る
       - run: npm install -g npm@11
-      - run: pnpm install --frozen-lockfile
+      # ドキュメントサイト（site/）の依存は入れない。pages.yml で扱う
+      - run: pnpm install --frozen-lockfile --filter behoove
       - run: pnpm typecheck
       - run: pnpm test
 

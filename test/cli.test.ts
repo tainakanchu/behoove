@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { claims } from '../specs/landing.test-stories.ts'
+import { covers } from '../src/index.ts'
 import { repo, runCli, tempFiles } from './helpers.ts'
 
 const fixtureDir = (name: string) => path.join(repo, 'test/fixtures', name)
@@ -83,6 +85,7 @@ const base = {
 }
 
 it('各ストーリーの状態を判定する', () => {
+  covers(claims.stories.staysUncovered)
   const { status } = check(base)
   expect(status).toEqual({
     'fx.ok': 'passed',
@@ -107,12 +110,14 @@ it('未定義のストーリーを問題として報告する', () => {
 })
 
 it('紐づけ率と成功率は external を除いて数え、deviation は成功に数えない', () => {
+  covers(claims.stories.staysUncovered)
   const { report } = check(base)
   expect(report.summary.linkRate).toBe('6/7 (86%)')
   expect(report.summary.passRate).toBe('1/7 (14%)')
 })
 
 it('結果にないテストは unknown になり、ゲートを止める', () => {
+  covers(claims.stories.lostTestIsNotSuccess)
   const { ok: _, ...rest } = base
   const { status, code } = check(rest)
   expect(status['fx.ok']).toBe('unknown')
@@ -192,9 +197,33 @@ describe('引数', () => {
   const fixture = fixtureDir('clean')
   const ok = resultsJson(fixture, 'a.test.ts', groupEntries({ ok: 'passed' }))
 
-  it('-- より後ろは解釈しない', () => {
-    const { status } = checkRaw(fixture, ok, '--', '--exclude', 'a.test.ts')
-    expect(status['fx.ok']).toBe('passed')
+  it('-- より後ろは解釈せず、Vitest に渡す', { timeout: 60_000 }, () => {
+    const r = cli(
+      'run',
+      '--root',
+      fixture,
+      '--json',
+      '--',
+      '--exclude',
+      'a.test.ts',
+      '--passWithNoTests',
+    )
+    // behoove が --exclude を解釈すると、紐づけごと消えて uncovered になる
+    expect(JSON.parse(r.stdout).stories).toContainEqual(
+      expect.objectContaining({ id: 'fx.ok', status: 'not-run' }),
+    )
+  })
+
+  it('check は Vitest を動かさないので、-- より後ろの引数を受け付けない', () => {
+    const args = ['check', '--root', fixture, '--results', writeResults(ok)]
+    expect(cli(...args).status).toBe(0)
+    expect(cli(...args, '--', 'a.test.ts').status).toBe(2)
+  })
+
+  it('diff 専用のオプションは、既定値と同じ値でも check では受け付けない', () => {
+    const r = cli('check', '--format', 'text')
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('only for diff')
   })
 
   it('--root=<dir> の形も受け付ける', () => {
@@ -233,6 +262,25 @@ it('標準出力がパイプでも、長いレポートを最後まで書き出�
   const { report, code } = checkRaw(root, { testResults: [] })
   expect(report.stories).toHaveLength(ids.length)
   expect(code).toBe(0)
+})
+
+it('refs のないグループの見出しに、空のかっこを出さない', () => {
+  const root = tempFiles({
+    'a.test-stories.ts': `import { defineStories } from ${JSON.stringify(path.join(repo, 'src/index.ts'))}
+export const a = defineStories({ id: 'a', title: 'No refs', stories: { x: { title: 'x' } } })
+export const b = defineStories({ id: 'b', title: 'With refs', refs: ['R-1', 'R-2'], stories: { x: { title: 'x' } } })`,
+  })
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  const { stdout } = cli(
+    'check',
+    '--root',
+    root,
+    '--results',
+    writeResults({ testResults: [] }),
+  )
+  expect(stdout.split('\n')).toEqual(
+    expect.arrayContaining(['No refs', 'With refs  [R-1, R-2]']),
+  )
 })
 
 describe('HTML レポート', () => {

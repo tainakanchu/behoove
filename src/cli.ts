@@ -33,7 +33,7 @@ import type { Story, StoryGroup, VerifiedBy } from './index.ts'
 const USAGE = [
   'usage: behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]... [-- <vitest args>]',
   '       behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]...',
-  '       behoove diff  <base report.json> [<head report.json>] [--format text|markdown|json] [--allow-removed]',
+  '       behoove diff  <base report.json> [<head report.json>] [--root <dir>] [--format text|markdown|json] [--allow-removed]',
 ].join('\n')
 
 function fail(message: string): never {
@@ -53,7 +53,7 @@ type Options = {
   vitestArgs: string[]
   /** diff 用 */
   reports: string[]
-  format: 'text' | 'markdown' | 'json'
+  format?: 'text' | 'markdown' | 'json'
   allowRemoved: boolean
 }
 
@@ -73,7 +73,6 @@ const parseArgs = (argv: string[]): Options => {
     results: [],
     vitestArgs,
     reports: [],
-    format: 'text',
     allowRemoved: false,
   }
   for (let i = 0; i < rest.length; i++) {
@@ -136,10 +135,12 @@ const parseArgs = (argv: string[]): Options => {
       o.excludes.length ||
       vitestArgs.length
     )
-      fail('diff only takes --format and --allow-removed')
-  } else if (o.format !== 'text' || o.allowRemoved) {
+      fail('diff only takes --root, --format and --allow-removed')
+  } else if (o.format || o.allowRemoved) {
     fail('--format and --allow-removed are only for diff')
   }
+  if (o.cmd === 'check' && vitestArgs.length)
+    fail('arguments after -- are only for run (check does not run Vitest)')
   return o
 }
 
@@ -868,7 +869,8 @@ const printText = (report: Awaited<ReturnType<typeof join>>) => {
   for (const s of report.stories) {
     if (s.group !== group) {
       group = s.group
-      console.log(`\n${group}  [${s.refs.join(', ')}]`)
+      const refs = s.refs.length ? `  [${s.refs.join(', ')}]` : ''
+      console.log(`\n${group}${refs}`)
     }
     console.log(
       `  ${MARK[s.status].padEnd(13)} ${s.title}${s.status === 'external' ? ` (${s.verifiedBy})` : ''}`,

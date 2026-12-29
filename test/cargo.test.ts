@@ -1,6 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { closeSync, openSync, rmSync } from 'node:fs'
 import path from 'node:path'
+import { claims } from '../specs/landing.test-stories.ts'
+import { covers } from '../src/index.ts'
 import { cargoLog, repo, runCli, tempFiles } from './helpers.ts'
 
 const fixture = path.join(repo, 'test/fixtures/cargo')
@@ -28,6 +30,7 @@ it.skipIf(!hasCargo)(
   '実際の cargo test の結果と照合できる',
   { timeout: 300_000 },
   () => {
+    covers(claims.stories.oneList)
     const dir = tempFiles({})
     const log = path.join(dir, 'cargo-test.txt')
     const target = path.join(dir, 'target')

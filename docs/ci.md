@@ -1,24 +1,24 @@
-# CI で使う
+# Using behoove in CI
 
-PR ごとに `behoove run` でストーリーを照合し、ベースブランチのレポートと `behoove diff` で比べる。結果は HTML レポートとして成果物に残し、差分はジョブのサマリーに出す。
+For each PR, run `behoove run` to match tests with stories, then use `behoove diff` to compare the report with the one from the base branch. The HTML report is kept as an artifact, and the diff goes to the job summary.
 
-## 何を止めるか
+## What to stop on
 
-| 段階                  | 止めるもの                                                     | 設定                                   |
-| --------------------- | -------------------------------------------------------------- | -------------------------------------- |
-| 1. 見るだけ           | なし                                                           | 各ステップに `continue-on-error: true` |
-| 2. 壊れたら止める     | failed・unknown・deviation-resolved・問題の報告・Vitest の失敗 | `behoove run`                          |
-| 3. 悪くなったら止める | 2 に加えて、ストーリーの削除と状態の悪化                       | `behoove diff`                         |
-| 4. 全部そろえる       | 3 に加えて、uncovered・not-run・skipped                        | `behoove run --strict`                 |
+| Stage                      | Stops on                                                                | Setup                                  |
+| -------------------------- | ----------------------------------------------------------------------- | -------------------------------------- |
+| 1. Only look               | Nothing                                                                 | `continue-on-error: true` on each step |
+| 2. Stop when it breaks     | failed, unknown, deviation-resolved, reported problems, Vitest failures | `behoove run`                          |
+| 3. Stop when it gets worse | Everything in 2, plus removed stories and worse statuses                | `behoove diff`                         |
+| 4. Require everything      | Everything in 3, plus uncovered, not-run and skipped                    | `behoove run --strict`                 |
 
-ストーリーが少ないうちは 1 か 2 から始める。`--strict` は、対象の領域のストーリーをひととおり埋めてからにする。
+While you have only a few stories, start with stage 1 or 2. Add `--strict` after the stories for the area you are covering are in place.
 
-- `behoove run` は、Vitest の実行も兼ねる。既存の `vitest run` のステップを置き換えれば、テストを二重に流さずに済む。
-- 部分実行（`behoove run -- <パス>`）では、対象外のストーリーが not-run になる。CI では全体を流すか、`--strict` を付けない。
+- `behoove run` also runs Vitest. Replace your existing `vitest run` step with it to avoid running the tests twice.
+- In a partial run (`behoove run -- <path>`), stories outside the path become not-run. In CI, run everything or leave out `--strict`.
 
-## GitHub Actions の例
+## GitHub Actions example
 
-ベースブランチを別の場所に取り出してレポートを作り、PR のレポートと比べる。
+This workflow checks out the base branch into a separate directory, creates a report there, and compares it with the PR's report.
 
 ```yaml
 name: spec coverage
@@ -39,7 +39,7 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # ベースブランチのレポートを作り、作業ツリーの外へ移す
+      # Create the base branch's report and move it out of the working tree
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -74,14 +74,14 @@ jobs:
           path: .behoove/report.html
 ```
 
-- ベースの取り出し先（`.base`）は、PR 側を実行する前に消す。残すと、PR 側の `behoove run` と Vitest がベースのファイルまで拾う。
-- ベースのレポートは、テストが失敗していても作れるので `|| true` にしている。behoove をまだ入れていないベースでは、比較を飛ばす。
-- `set -o pipefail` を付けているので、`tee` を通しても `behoove diff` の終了コード 1 でステップが失敗する（`shell` を指定しない `run` は `pipefail` なしで動くため）。
-- 差分を PR のコメントに出したいときは、`--format markdown` の出力を、コメントを書くアクションに渡す（`pull-requests: write` の権限が要る）。
+- The base checkout (`.base`) is deleted before anything runs on the PR side. If it stayed, the PR's `behoove run` and Vitest would pick up the base files too.
+- `|| true` is there because a base report can be created even when tests fail. If behoove is not set up on the base branch yet, the comparison is skipped.
+- With `set -o pipefail`, exit code 1 from `behoove diff` fails the step even though the output goes through `tee` (a `run` step without `shell` runs without `pipefail`).
+- To post the diff as a PR comment, pass the `--format markdown` output to an action that writes comments (this needs the `pull-requests: write` permission).
 
-## Rust のテストも照合するとき
+## Matching Rust tests too
 
-`cargo test` の出力を保存してから、`behoove run` に渡す。
+Save the output of `cargo test`, then pass it to `behoove run`.
 
 ```yaml
 - name: Rust tests
@@ -95,18 +95,18 @@ jobs:
   run: pnpm exec behoove run --results .behoove/cargo-test.txt
 ```
 
-- `Cargo.toml` がサブディレクトリにあるときは、そこで動かす: `(cd src-tauri && cargo test --no-fail-fast 2>&1) | tee .behoove/cargo-test.txt`
-- ストーリーに紐づいていない Rust のテストが失敗しても、`behoove` は止めない。`cargo test` のステップが失敗するように、`set -o pipefail` を付ける。
-- `--no-fail-fast` を付けないと、失敗した実行ファイルより後ろのテストが流れず、not-run になる。
-- ベースのレポートを作るときも、同じように `cargo test` の結果を渡す。片方にだけ渡すと、Rust のテストに紐づいたストーリーの状態が変わったように見える。
+- If `Cargo.toml` is in a subdirectory, run cargo there: `(cd src-tauri && cargo test --no-fail-fast 2>&1) | tee .behoove/cargo-test.txt`
+- `behoove` does not stop when a Rust test that is not linked to any story fails. Use `set -o pipefail` so that the `cargo test` step itself fails.
+- Without `--no-fail-fast`, the tests after the first failing test binary do not run and become not-run.
+- Pass the `cargo test` results in the same way when you create the base report. If only one side has them, the stories linked to Rust tests look as if their status changed.
 
-## ベースのレポートを毎回作りたくないとき
+## Avoiding a base report on every run
 
-ベースブランチへの push ごとに `behoove run` を流し、`.behoove/report.json` を成果物に保存しておく方法もある。PR 側では、その成果物を取ってきて `behoove diff` に渡す。テストを 2 回流さずに済むが、成果物の取得に別の権限や手順が要る。
+You can also run `behoove run` on every push to the base branch and save `.behoove/report.json` as an artifact. The PR job then downloads that artifact and passes it to `behoove diff`. This avoids running the tests twice, but downloading the artifact needs extra permissions or steps.
 
-## 終了コード
+## Exit codes
 
-| コマンド                | 0                | 1                                                         | 2                                                                       |
-| ----------------------- | ---------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `behoove run` / `check` | ゲートを通った   | ゲートで止まった（[reference.md](./reference.md#ゲート)） | 使い方の誤り、Vitest が結果を書かなかった、結果ファイルがない・読めない |
-| `behoove diff`          | 削除も悪化もない | 削除か悪化がある                                          | 使い方の誤り、レポートがない                                            |
+| Command                 | 0                        | 1                                                            | 2                                                                                         |
+| ----------------------- | ------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `behoove run` / `check` | The gate passed          | The gate stopped (see the [reference](./reference.md#gates)) | Incorrect usage, Vitest did not write results, or a results file is missing or unreadable |
+| `behoove diff`          | Nothing removed or worse | Something was removed or got worse                           | Incorrect usage, or a report is missing                                                   |

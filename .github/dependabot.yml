@@ -13,6 +13,7 @@ updates:
         patterns: ['*']
 
   - package-ecosystem: npm
+    # root と site/（pnpm workspace）。lockfile は root の 1 つ
     directory: /
     schedule:
       interval: weekly

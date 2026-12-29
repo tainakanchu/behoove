@@ -1,6 +1,8 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { claims } from '../specs/landing.test-stories.ts'
+import { covers } from '../src/index.ts'
 import {
   diffFails,
   diffReports,
@@ -8,7 +10,7 @@ import {
   formatDiffText,
   type ReportStory,
 } from '../src/diff.ts'
-import { runCli } from './helpers.ts'
+import { runCli, tempFiles } from './helpers.ts'
 
 const story = (
   id: string,
@@ -57,6 +59,7 @@ it('追加・削除・悪化・改善・仕様の書き換えを分ける', () =
 })
 
 it('削除と悪化はゲートで止め、削除は --allow-removed で通せる', () => {
+  covers(claims.stories.removalStops)
   const removedOnly = diffReports(base, {
     stories: base.stories.filter((s) => s.id !== 'gone'),
   })
@@ -72,7 +75,24 @@ it('テキストと Markdown で同じ件数を出す', () => {
   expect(formatDiffText(diffReports(base, base))).toBe('no changes')
 })
 
+it('2 つ目のレポートを省くと、--root の下の report.json と比べる', () => {
+  const root = tempFiles({
+    'base.json': JSON.stringify(base),
+    '.behoove/report.json': JSON.stringify(head),
+  })
+  const r = runCli(
+    'diff',
+    path.join(root, 'base.json'),
+    '--root',
+    root,
+    '--format',
+    'json',
+  )
+  expect(JSON.parse(r.stdout).worse).toHaveLength(1)
+})
+
 it('CLI は悪化があると終了コード 1 を返す', () => {
+  covers(claims.stories.removalStops)
   const dir = mkdtempSync(path.join(tmpdir(), 'behoove-'))
   const write = (name: string, json: unknown) => {
     const f = path.join(dir, name)

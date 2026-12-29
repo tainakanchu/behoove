@@ -1,10 +1,13 @@
 import path from 'node:path'
+import { claims } from '../specs/landing.test-stories.ts'
+import { covers } from '../src/index.ts'
 import { repo, runCli } from './helpers.ts'
 
 // 実際に Vitest を動かして、静的に組み立てたタイトルと Vitest の結果が合うことを確かめる
 const fixture = path.join(repo, 'test/fixtures/e2e')
 
 it('実際の Vitest の結果と照合できる', { timeout: 60_000 }, () => {
+  covers(claims.stories.oneList)
   const r = runCli('run', '--root', fixture, '--json')
   const report = JSON.parse(r.stdout)
   const stories = Object.fromEntries(

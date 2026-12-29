@@ -1,175 +1,175 @@
-# リファレンス
+# Reference
 
-CLI のコマンドとオプション、ストーリーの状態、ゲートの条件、報告する問題、照合のしくみと制約をまとめる。使い方の流れは [guide.md](./guide.md)、CI での使い方は [ci.md](./ci.md) を参照。
+This page lists the CLI commands and options, story statuses, gate conditions and reported problems, and explains how matching works and what its limitations are. For the workflow, see the [guide](./guide.md). For CI, see [Using behoove in CI](./ci.md).
 
-## コマンド
+## Commands
 
 ```bash
-behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]... [-- <vitest の引数>]
+behoove run   [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]... [-- <vitest args>]
 behoove check [--strict] [--json] [--root <dir>] [--exclude <pathspec>]... [--results <file>]...
-behoove diff  <base の report.json> [<head の report.json>] [--format text|markdown|json] [--allow-removed]
+behoove diff  <base report.json> [<head report.json>] [--root <dir>] [--format text|markdown|json] [--allow-removed]
 ```
 
-| コマンド | すること                                                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `run`    | Vitest を JSON reporter つきで実行し、結果とストーリーを照合する。実行前に前回の結果を消す。Vitest が結果を書かなかったときは終了コード 2 |
-| `check`  | テストは実行せず、`--results` の結果（省くと前回の `.behoove/results.json`）と照合し直す                                                  |
-| `diff`   | 2 つのレポートを比べる。2 つ目を省くと `.behoove/report.json` と比べる                                                                    |
+| Command | What it does                                                                                                                                                               |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run`   | Runs Vitest with the JSON reporter and matches the results with the stories. Deletes the previous results before running. Exits with 2 if Vitest did not write any results |
+| `check` | Does not run tests. Matches again using the results given with `--results` (or the previous `.behoove/results.json` if omitted)                                            |
+| `diff`  | Compares two reports. If the second one is omitted, compares with `.behoove/report.json` under `--root`                                                                    |
 
-`run` と `check` の使い分け: Vitest を流すなら `run`。ストーリーだけを書き換えたときや、別に作った結果ファイル（Playwright・e2e・`cargo test` など）だけで照合するときは `check`。
+When to use `run` or `check`: use `run` to run Vitest. Use `check` when you have only edited stories, or when you want to match using only results files created separately (Playwright, e2e, `cargo test` and so on).
 
-### オプション
+### Options
 
-| オプション                        | 使えるコマンド | 意味                                                                             |
-| --------------------------------- | -------------- | -------------------------------------------------------------------------------- |
-| `--strict`                        | run, check     | uncovered・not-run・skipped でもゲートを止める                                   |
-| `--json`                          | run, check     | レポートの JSON を標準出力に出す                                                 |
-| `--root <dir>`                    | run, check     | 対象のディレクトリ（既定は git のトップレベル）。`--root=<dir>` の形も使える     |
-| `--exclude <pathspec>`            | run, check     | 走査から外すパス（git の pathspec）。複数指定できる                              |
-| `--results <file>`                | run, check     | 照合に使う結果ファイル。複数指定できる。`run` では Vitest の結果に足して合わせる |
-| `--format <text\|markdown\|json>` | diff           | 出力の形式（既定は text）                                                        |
-| `--allow-removed`                 | diff           | ストーリーの削除ではゲートを止めない                                             |
-| `-- <引数>`                       | run            | 後ろはすべて Vitest に渡し、behoove は解釈しない                                 |
+| Option                            | Commands         | Meaning                                                                                        |
+| --------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| `--strict`                        | run, check       | Also stop the gate on uncovered, not-run and skipped                                           |
+| `--json`                          | run, check       | Print the report as JSON to stdout                                                             |
+| `--root <dir>`                    | run, check, diff | Target directory (default: the git top level). `--root=<dir>` also works                       |
+| `--exclude <pathspec>`            | run, check       | Path to exclude from scanning (a git pathspec). Can be repeated                                |
+| `--results <file>`                | run, check       | Results file to match with. Can be repeated. With `run`, these are added to the Vitest results |
+| `--format <text\|markdown\|json>` | diff             | Output format (default: text)                                                                  |
+| `--allow-removed`                 | diff             | Do not stop the gate on removed stories                                                        |
+| `-- <args>`                       | run              | Everything after this is passed to Vitest and not interpreted by behoove                       |
 
-知らないオプション、値のないオプション、コマンドに合わないオプションは終了コード 2。
+An unknown option, an option missing its value, or an option that does not apply to the command exits with 2.
 
-### 出力
+### Output
 
-| ファイル                | 中身                                                    |
-| ----------------------- | ------------------------------------------------------- |
-| `.behoove/results.json` | `run` が書く Vitest の JSON 結果                        |
-| `.behoove/report.json`  | 照合の結果。`diff` の入力になる                         |
-| `.behoove/report.html`  | 同じ結果の静的 HTML。スクリプトも外部ファイルも使わない |
+| File                    | Contents                                                          |
+| ----------------------- | ----------------------------------------------------------------- |
+| `.behoove/results.json` | The Vitest JSON results written by `run`                          |
+| `.behoove/report.json`  | The matching result. This is the input to `diff`                  |
+| `.behoove/report.html`  | The same result as static HTML, with no scripts or external files |
 
-`.behoove/` は `--root` の下にできる。`.gitignore` に入れておく。
+`.behoove/` is created under `--root`. Add it to `.gitignore`.
 
-## ストーリーの状態
+## Story statuses
 
-| 状態               | 判定                                                                                                  | 最初に確かめること                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| passed             | 紐づいたテストがすべて実行され、成功した                                                              | —                                                                   |
-| failed             | 紐づいたテストに失敗がある                                                                            | テストと実装                                                        |
-| skipped            | 紐づいたテストが skip / todo / `#[ignore]` になっている                                               | テストの実行条件                                                    |
-| not-run            | 紐づいたテストのファイルが、今回の結果にない                                                          | Vitest に渡したフィルター・対象のパス                               |
-| unknown            | ファイルは結果にあるが、対応するテストが見つからない                                                  | テスト名、describe の階層、動的なタイトル、古い `cargo test` の記録 |
-| uncovered          | 紐づいたテストがない（`verifiedBy` が `vitest`）                                                      | `covers()` の有無と参照の形                                         |
-| external           | 紐づいたテストがなく、`verifiedBy` が `vitest` 以外                                                   | —                                                                   |
-| deviation          | `deviation` があり、紐づいたテストがすべて期待どおり                                                  | 相違を直すかどうか（issue）                                         |
-| deviation-resolved | `deviation` があり、`it.fails` / `#[should_panic]` の仕様テストが失敗した（仕様を満たすようになった） | deviation を外し、テストを直す                                      |
+| Status             | Condition                                                                                                          | Check first                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| passed             | Every linked test ran and passed                                                                                   | -                                                                          |
+| failed             | A linked test failed                                                                                               | The test and the implementation                                            |
+| skipped            | A linked test is skip, todo or `#[ignore]`                                                                         | The conditions under which the test runs                                   |
+| not-run            | The linked test's file is not in this run's results                                                                | The filters passed to Vitest and the target paths                          |
+| unknown            | The file is in the results, but the matching test was not found                                                    | The test title, describe nesting, dynamic titles, a stale `cargo test` log |
+| uncovered          | No linked test (`verifiedBy` is `vitest`)                                                                          | Whether `covers()` is there, and how it references the story               |
+| external           | No linked test, and `verifiedBy` is something other than `vitest`                                                  | -                                                                          |
+| deviation          | The story has a `deviation`, and every linked test behaved as expected                                             | Whether to fix the gap (issue)                                             |
+| deviation-resolved | The story has a `deviation`, and its `it.fails` / `#[should_panic]` spec test failed (the code now meets the spec) | Remove the deviation and update the tests                                  |
 
-- 紐づいたテストが複数あるときは、unknown → failed → not-run → skipped → passed の順で、悪いほうを採る。
-- `verifiedBy` が `vitest` 以外でも、テストを紐づければ通常どおり判定する。
-- Rust のテストは、結果にファイル名が出ないので、not-run と unknown の分け方が少し違う（下の「[Rust のテスト](#rust-のテスト)」）。
-- 同じテストに合う結果が複数あるとき（同名のテスト、`it.each` の各行）は、いちばん悪い結果を採る。
+- When a story has several linked tests, the worst status is used, in the order unknown → failed → not-run → skipped → passed.
+- Even if `verifiedBy` is not `vitest`, a story with linked tests is judged as usual.
+- The results of Rust tests do not include file names, so not-run and unknown are told apart slightly differently (see [Rust tests](#rust-tests) below).
+- When several results match the same test (tests with the same name, or the rows of `it.each`), the worst result is used.
 
-## 指標
+## Metrics
 
-- 紐づけ率 = テストが紐づいたストーリー / external を除いたストーリー
-- 成功率 = passed / external を除いたストーリー（deviation は数えない）
-- `this run: … not linked to any story` は、今回実行したテストのうち、どのストーリーにも紐づいていないものの件数。ゲートには使わない。
+- Link rate = stories with a linked test / stories excluding external
+- Pass rate = passed / stories excluding external (deviation does not count as passed)
+- `this run: … not linked to any story` is the number of tests in this run that are not linked to any story. The gate does not use it.
 
-## ゲート
+## Gates
 
-`run` と `check` は、次のどれかに当たると終了コード 1 を返す。
+`run` and `check` exit with 1 in any of these cases:
 
-- 問題（下の表）を 1 つ以上報告した
-- failed・unknown・deviation-resolved のストーリーがある
-- `run` で、Vitest の終了コードが 0 でなかった（`check` は Vitest を実行しないので見ない）
-- `--strict` のとき、uncovered・not-run・skipped のストーリーがある
+- One or more problems (see the table below) were reported
+- A story is failed, unknown or deviation-resolved
+- With `run`, the Vitest exit code was not 0 (`check` does not run Vitest, so it does not look at this)
+- With `--strict`, a story is uncovered, not-run or skipped
 
-`diff` は、ストーリーの削除か状態の悪化のどちらかがあると終了コード 1 を返す。`--allow-removed` を付けると、削除だけは許す。状態は次の順に悪くなるとみなす。
+`diff` exits with 1 when a story was removed or its status got worse. `--allow-removed` allows removals only. Statuses are ordered from best to worst as follows:
 
 ```
 passed < deviation < external < skipped < not-run < uncovered < deviation-resolved < unknown < failed
 ```
 
-passed から external への変更も悪化に数える。テストを外して検証を Vitest の外に移したように見えるため。title・deviation・verifiedBy の書き換えは「spec changed」として別に出し、ゲートには使わない。
+A change from passed to external also counts as worse, because it looks as if the test was removed and verification was moved outside Vitest. Changes to title, deviation or verifiedBy are listed separately as "spec changed" and are not used for the gate.
 
-## 報告する問題
+## Reported problems
 
-| コード               | 内容                                                                                                                  | 対処                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| unknown-story        | `covers()` の引数や `// covers:` の ID が、既知のストーリーに解決できない                                             | ID の打ち間違い、import の形、余分なカンマを確かめる         |
-| duplicate-id         | ストーリー ID が重複している                                                                                          | グループの `id` かキーを変える                               |
-| covers-outside-test  | `it` / `test` の外で `covers()` を呼んでいる。Rust では、`// covers:` がテスト関数のすぐ上にも本体の中にもない        | テストの中に移す。Rust では、間の空行をなくす                |
-| dynamic-title        | テスト名が文字列でもテンプレート文字列でもない                                                                        | タイトルをリテラルにする                                     |
-| undeclared-deviation | deviation のないストーリーを `pinsCurrent()` や `it.fails` で紐づけている                                             | ストーリーに deviation を書くか、紐づけを直す                |
-| incomplete-deviation | deviation のあるストーリーにテストが紐づいているが、`covers()` を付けた `it.fails` / `#[should_panic]` のテストがない | 仕様を確かめる `it.fails` / `#[should_panic]` のテストを足す |
+| Code                 | Meaning                                                                                                                         | What to do                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| unknown-story        | An argument to `covers()` or an ID in `// covers:` does not resolve to a known story                                            | Check for a misspelled ID, the form of the import, or an extra comma |
+| duplicate-id         | A story ID is used more than once                                                                                               | Change the group's `id` or the key                                   |
+| covers-outside-test  | `covers()` is called outside `it` / `test`. In Rust, `// covers:` is neither directly above a test function nor inside its body | Move it into the test. In Rust, remove the blank line in between     |
+| dynamic-title        | The test title is neither a string literal nor a template literal                                                               | Make the title a literal                                             |
+| undeclared-deviation | A story without a deviation is linked with `pinsCurrent()` or `it.fails`                                                        | Add a deviation to the story, or fix the link                        |
+| incomplete-deviation | A story with a deviation has linked tests, but none is an `it.fails` / `#[should_panic]` test with `covers()`                   | Add an `it.fails` / `#[should_panic]` test that checks the spec      |
 
-次のときは警告を出す（ゲートには使わない）。
+behoove prints a warning in these cases (warnings are not used for the gate):
 
-- 紐づけのあるテストファイルが、結果に 1 つも見つからない（パスの食い違いを疑う）。
-- `cargo test` の結果を読み切れなかった、または、どのファイルのテストか決められなかった（下の「[Rust のテスト](#rust-のテスト)」）。
+- None of the test files with links appear in the results (the paths may not match).
+- The `cargo test` results could not be read completely, or behoove could not tell which file a test is in (see [Rust tests](#rust-tests) below).
 
-## 照合のしくみ
+## How matching works
 
-テストを実行する前に、`covers()` / `pinsCurrent()` の呼び出しを TypeScript の AST から集める。skip されたテストも紐づけの対象にするため。囲んでいる `describe` / `it` のタイトルを外側から順に並べ、テストランナーの結果と、ファイルの実体のパス＋タイトルの配列で照合する。
+`covers()` and `pinsCurrent()` calls are collected from the TypeScript AST before the tests run, so that skipped tests can be linked too. behoove lines up the titles of the enclosing `describe` / `it` calls from the outside in, and matches them with the test runner's results by the file's real path plus the array of titles.
 
-- `it.each` / `test.for` / `describe.each` の `%s`・`$name` などと、テンプレート文字列の `${...}` は、何にでも合うものとして扱う。
-- `covers` / `pinsCurrent` を別名や名前空間で import しても拾う。
-- `covers()` と `pinsCurrent()` は実行時に何もしない。
-- Playwright の `test.describe` は describe として扱う。`test.step` やフックの中で `covers()` を呼んでも、囲んでいるテストに紐づく。
-- `it.fails`（Vitest）と `test.fail` / `describe.fail`（Playwright・e2e）は、仕様を満たさないことを期待するテストとして扱う。
+- `%s`, `$name` and similar placeholders in `it.each` / `test.for` / `describe.each`, and `${...}` in template literals, match anything.
+- `covers` and `pinsCurrent` are also found when imported under another name or through a namespace.
+- `covers()` and `pinsCurrent()` do nothing at run time.
+- Playwright's `test.describe` is treated as a describe. A `covers()` call inside `test.step` is linked to the enclosing test. A call inside a hook such as `test.beforeEach` is reported as covers-outside-test.
+- `it.fails` (Vitest) and `test.fail` / `describe.fail` (Playwright and e2e) are treated as tests that expect the spec not to be met.
 
-### Rust のテスト
+### Rust tests
 
-`.rs` のファイルからは、`//` と `///` の行コメントに書いた `covers:` / `pinsCurrent:` を拾う。ブロックコメントと `//!` は見ない。
+From `.rs` files, behoove collects `covers:` and `pinsCurrent:` written in `//` and `///` line comments. It does not look at block comments or `//!`.
 
-- テスト関数は、最後が `test` の属性（`#[test]`・`#[tokio::test]` など）が付いた関数。`proptest!` や `cfg_if!` の中に書いたものも拾う。
-- コメントは、テスト関数のすぐ上（属性・ほかのコメントと混ざってよい）か、本体の中に書く。次のものは covers-outside-test になる。
-  - テスト関数との間に空行があるコメント。消したテストに付いていたものが、次のテストに紐づかないようにするため。
-  - 前の項目の `}` や `;` と同じ行の後ろに書いたコメント。どちらに付くか決められないため。
-- `#[should_panic]` のテストは、deviation のあるストーリーに紐づけたときだけ、仕様を満たさないことを期待するテストとして扱う。
+- A test function is a function with an attribute that ends in `test` (`#[test]`, `#[tokio::test]` and so on). Test functions inside `proptest!` or `cfg_if!` are found too.
+- Write the comment directly above the test function (it can be mixed with attributes and other comments) or inside its body. The following are reported as covers-outside-test:
+  - A comment with a blank line between it and the test function. This keeps a comment left over from a deleted test from being linked to the next test.
+  - A comment on the same line as, and after, the `}` or `;` of the previous item. It is impossible to tell which item it belongs to.
+- A `#[should_panic]` test is treated as a test that expects the spec not to be met only when it is linked to a story with a deviation.
 
-`cargo test` の結果にはファイル名が出ない。`Running …` の行にあるファイル（`src/lib.rs` など）から `mod` の宣言（`#[path]` も）をたどり、テスト名とファイルを対応させる。結果に見つからないテストの状態は、次のように決める。
+The results of `cargo test` do not include file names. behoove starts from the file in each `Running …` line (such as `src/lib.rs`) and follows the `mod` declarations (including `#[path]`) to map test names to files. The status of a test that is not in the results is decided as follows:
 
-| 結果にない理由                                                                          | 状態    |
-| --------------------------------------------------------------------------------------- | ------- |
-| そのファイルを含む対象を流していない（`cargo test --lib` のときの `tests/` など）       | not-run |
-| 名前で絞って実行した（`N filtered out` が 1 以上）                                      | not-run |
-| `cfg(test)` 以外の `cfg` で外れた（テスト・囲んでいるモジュール・ファイルに付いたもの） | not-run |
-| それ以外                                                                                | unknown |
+| Why it is not in the results                                                                      | Status  |
+| ------------------------------------------------------------------------------------------------- | ------- |
+| The target that contains the file was not run (for example, `tests/` with `cargo test --lib`)     | not-run |
+| The run was filtered by name (`N filtered out` is 1 or more)                                      | not-run |
+| It was excluded by a `cfg` other than `cfg(test)` (on the test, an enclosing module, or the file) | not-run |
+| Anything else                                                                                     | unknown |
 
-次のものは、動かなかったとは言い切れないので unknown にする。
+The following are unknown, because behoove cannot be sure that the test did not run:
 
-- 途中で落ちた、または `--quiet` などで結果を読み切れなかった実行ファイルのテスト。cfg の付いたものも含む。途中で落ちたときは、最後に `ok` と出ていたテストも含む（テスト自身がそう出力して終わったのかもしれないため）。
-- どのファイルのテストか分からない結果（マクロで宣言した `mod` の中など）と、名前が合うテスト。
+- Tests in a test binary that crashed partway, or whose results could not be read completely because of `--quiet` or similar. This includes tests with a cfg. If the binary crashed, it also includes the last test shown as `ok`, since the test itself may have printed that before the process ended.
+- Tests whose name matches a result that cannot be traced to a file (for example, in a `mod` declared by a macro).
 
-`Running …` の行がどのパッケージのものかは、そのファイルを持つ `Cargo.toml` のうち、クレート名が実行ファイルの名前と合うもので決める。`Cargo.toml` は、`--root` や `--exclude` によらず、リポジトリ全体から探す。次の結果は使わずに警告する。
+To decide which package a `Running …` line belongs to, behoove looks at each `Cargo.toml` whose package has that file and picks the one whose crate name matches the name of the test binary. It looks for `Cargo.toml` in the whole repository, regardless of `--root` and `--exclude`. In the following cases, the results are not used and a warning is printed:
 
-- 当てはまるパッケージが複数ある。`tests/e2e.rs` のように同じ名前の結合テストを複数のパッケージに置くと、cargo 1.97 の出力では区別できない（1.100 では区別できる）。紐づいたテストは unknown になるので、`Cargo.toml` の `[[test]]` に、別の `name` と `path = "tests/e2e.rs"` を書く。
-- 当てはまるパッケージがない（`Cargo.toml` が git の対象でない、など）。
-- cfg で書き分けた同じ名前のテストがあり、どちらが動いたか決められない（失敗だけは、どちらにも数える）。テストに別の名前を付ける。
+- More than one package matches. If several packages have an integration test with the same name, such as `tests/e2e.rs`, the output of cargo 1.97 does not tell them apart (the output of 1.100 does). The linked tests become unknown, so add a `[[test]]` entry to `Cargo.toml` with a different `name` and `path = "tests/e2e.rs"`.
+- No package matches (for example, `Cargo.toml` is not visible to git).
+- There are tests with the same name switched by cfg, and behoove cannot tell which one ran (only a failure is counted, for both of them). Give the tests different names.
 
-### 読める結果ファイル
+### Supported results files
 
-形式は中身から見分ける。
+The format is detected from the contents.
 
-| ランナー       | ファイル                                                             | 状態の読み替え                                                                                                        |
-| -------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Vitest         | `--reporter=json` の出力（`run` が書く `.behoove/results.json`）     | passed・failed はそのまま、それ以外は skipped                                                                         |
-| Playwright     | JSON reporter の出力（`PLAYWRIGHT_JSON_OUTPUT_NAME` などで書き出す） | expected・flaky は passed、unexpected は failed、skipped は skipped。プロジェクトごとの結果は、いちばん悪いものを採る |
-| e2e（e2e.com） | `.e2e/report.json`                                                   | passed・skipped はそのまま、timed-out・interrupted などは failed。ターゲットごとの結果は、いちばん悪いものを採る      |
-| Rust           | `cargo test` の出力（テキスト）                                      | `ok` は passed、`FAILED` は failed、`ignored` は skipped。doc テストの結果は数えない                                  |
+| Runner        | File                                                                                | How statuses are mapped                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Vitest        | Output of `--reporter=json` (the `.behoove/results.json` written by `run`)          | passed and failed stay as they are, anything else is skipped                                                                             |
+| Playwright    | Output of the JSON reporter (written with `PLAYWRIGHT_JSON_OUTPUT_NAME` or similar) | expected and flaky are passed, unexpected is failed, skipped is skipped. Of the results for each project, the worst one is used          |
+| e2e (e2e.com) | `.e2e/report.json`                                                                  | passed and skipped stay as they are; timed-out, interrupted and others are failed. Of the results for each target, the worst one is used |
+| Rust          | Output of `cargo test` (text)                                                       | `ok` is passed, `FAILED` is failed, `ignored` is skipped. Doc test results are not counted                                               |
 
-`cargo test` の出力は、stdout と stderr を 1 つにまとめて保存したものを読む（`cargo test --no-fail-fast 2>&1 | tee <file>`）。色が付いていてもよい。`Running …` の行がない記録（stdout だけを保存した、`cargo test` に `--quiet` や `--verbose` を付けた）と、コンパイルの失敗などで結果のない記録は、終了コード 2 で止まる。読めた結果の件数が `test result:` の行と合わないとき（`cargo test -- --quiet`、テストのプロセスが途中で落ちた、など）と、つなげて保存した記録の一部がコンパイルに失敗しているときは警告する。
+For `cargo test`, behoove reads a log with stdout and stderr saved together (`cargo test --no-fail-fast 2>&1 | tee <file>`). The log may contain colors. behoove exits with 2 on a log without `Running …` lines (only stdout was saved, or `cargo test` was given `--quiet` or `--verbose`) and on a log without results, for example because compilation failed. It prints a warning when the number of results it read does not match the `test result:` line (`cargo test -- --quiet`, a test process that crashed partway, and so on), and when part of a log made of several concatenated runs failed to compile.
 
-`test.fail` が期待どおり失敗したテストは、Playwright・e2e とも passed として書き出されるので、Vitest の `it.fails` と同じように扱える。Playwright と e2e の結果は、ファイルのパスが相対で書かれている。Playwright は結果の `config.rootDir`、e2e は結果ファイルの置き場所（`.e2e/` の親）か `--root` を基準に解決する。
+Both Playwright and e2e report a `test.fail` test that failed as expected as passed, so it can be treated the same way as Vitest's `it.fails`. File paths in Playwright and e2e results are relative. Playwright paths are resolved from `config.rootDir` in the results. e2e paths, and Playwright paths not found there, are resolved from the location of the results file (for e2e, the parent of `.e2e/`) or from `--root`.
 
-### 探すファイル
+### Which files are scanned
 
-ファイルは `git ls-files` で探す（追跡済みのファイルと、無視されていない未追跡のファイル）。
+Files are found with `git ls-files` (tracked files, and untracked files that are not ignored).
 
-- ストーリー: `*.test-stories.{ts,mts,cts,tsx,js,mjs,cjs}`
-- テスト: `*.{test,spec,e2e}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}` のうち、`covers` か `pinsCurrent` を含むもの
-- Rust のテスト: `*.rs` のうち、行コメントに `covers:` か `pinsCurrent:` を含むもの。`cargo test` の結果を読むときは、リポジトリ全体の `Cargo.toml` と、そのクレートの `.rs` も読む
+- Stories: `*.test-stories.{ts,mts,cts,tsx,js,mjs,cjs}`
+- Tests: `*.{test,spec,e2e}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}` files that contain `covers` or `pinsCurrent`
+- Rust tests: `*.rs` files that contain `covers:` or `pinsCurrent:` in a line comment. When reading `cargo test` results, behoove also reads every `Cargo.toml` in the repository and the `.rs` files of those crates
 
-## 制約
+## Limitations
 
-- git リポジトリの中でだけ動く。
-- ストーリーは `<import 名>.stories.<key>` か `<名前空間>.<export 名>.stories.<key>` の形で参照する。ストーリーファイルは相対パスで import する（パスの別名は解決しない）。
-- ストーリーファイルと、そこから import するファイルでは、クラスのプロパティへのデコレーター、`accessor` キーワード、`namespace` の中の `export let` を使えない。`.jsx` のファイルは拡張子を付けて import する。
-- 変数だけを渡したテスト名（`it(name, ...)`）は照合できない。
-- Rust は `cargo test` の結果だけを読める（`cargo nextest` や JUnit XML は読めない）。doc テスト、`rstest`・`test_case` のようにマクロが名前を決めるテスト、`macro_rules!` の定義の中のテスト、マクロで宣言した `mod`（`automod::dir!` など）や `include!` で読み込んだファイルのテストは紐づけられない。
-- テストの中で動かした `cargo test` の出力を、取り込まずにそのまま流すと、その実行ファイルの残りの結果は読めない（紐づいたテストは unknown になる）。
-- Vitest 3・4・5、Playwright 1.66、e2e 0.26、cargo 1.97・1.100 で動作を確かめている。
+- behoove only works inside a git repository.
+- Stories must be referenced as `<import name>.stories.<key>` or `<namespace>.<export name>.stories.<key>`. Story files must be imported with relative paths (path aliases are not resolved).
+- Story files, and the files they import, cannot use decorators on class properties, the `accessor` keyword, or `export let` inside a `namespace`. Import `.jsx` files with their extension.
+- A test title passed as a plain variable (`it(name, ...)`) cannot be matched.
+- For Rust, only the output of `cargo test` can be read (`cargo nextest` and JUnit XML cannot). Doc tests, tests whose names are generated by a macro (such as `rstest` and `test_case`), tests inside a `macro_rules!` definition, and tests in a `mod` declared by a macro (such as `automod::dir!`) or in a file loaded with `include!` cannot be linked.
+- If a test runs `cargo test` and lets its output through without capturing it, the rest of the results from that test binary cannot be read (the linked tests become unknown).
+- Tested with Vitest 3, 4 and 5, Playwright 1.66, e2e 0.26, and cargo 1.97 and 1.100.

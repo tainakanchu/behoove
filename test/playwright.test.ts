@@ -3,6 +3,8 @@ import { mkdtempSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { claims } from '../specs/landing.test-stories.ts'
+import { covers } from '../src/index.ts'
 import { repo, runCli } from './helpers.ts'
 
 // 実際に Playwright を動かして、その JSON 結果と照合できることを確かめる（ブラウザは使わない）
@@ -12,6 +14,7 @@ const playwrightCli = createRequire(import.meta.url).resolve(
 )
 
 it('実際の Playwright の結果と照合できる', { timeout: 120_000 }, () => {
+  covers(claims.stories.oneList)
   const results = path.join(
     mkdtempSync(path.join(tmpdir(), 'behoove-')),
     'results.json',
