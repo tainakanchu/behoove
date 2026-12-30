@@ -21,7 +21,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/three": "^0.188.0",
-    "typescript": "^5.9.0"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=22.23.4"
