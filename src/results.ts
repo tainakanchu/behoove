@@ -2,9 +2,10 @@
 // 形式は中身から見分ける: Vitest の JSON reporter、Playwright の JSON reporter、e2e（e2e.com）の report.json、
 // cargo test の出力（テキスト）
 
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
+import { realPath } from './paths.ts'
 import { loadCrate, locateTest, splitTestName } from './rust.ts'
 
 export type Runner = 'vitest' | 'playwright' | 'e2e' | 'cargo'
@@ -28,11 +29,6 @@ export type ResultSet = {
   /** どのファイルのテストか分からない結果の名前。これかもしれないテストも、見つからなければ unknown にする */
   unlocated: string[][]
   warnings: string[]
-}
-
-const realPath = (p: string) => {
-  const abs = path.resolve(p)
-  return existsSync(abs) ? realpathSync(abs) : abs
 }
 
 /** 相対パスを、候補のディレクトリのうち実在するものから解決する */

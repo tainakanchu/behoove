@@ -27,6 +27,7 @@ import {
   type ReportLike,
 } from './diff.ts'
 import { renderHtml } from './html.ts'
+import { realPath } from './paths.ts'
 import { loadResults } from './results.ts'
 import { scanRust } from './rust.ts'
 import type { Story, StoryGroup, VerifiedBy } from './index.ts'
@@ -170,11 +171,6 @@ const OUT_DIR = path.join(ROOT, '.behoove')
 const RESULTS = path.join(OUT_DIR, 'results.json')
 const REPORT = path.join(OUT_DIR, 'report.json')
 const REPORT_HTML = path.join(OUT_DIR, 'report.html')
-
-const realPath = (p: string) => {
-  const abs = path.resolve(p)
-  return existsSync(abs) ? realpathSync(abs) : abs
-}
 
 type Status =
   | 'passed'
@@ -940,7 +936,7 @@ const runDiff = () => {
     return JSON.parse(readFileSync(file, 'utf8')) as ReportLike
   }
   const [basePath, headPath = REPORT] = opts.reports.map((f) => path.resolve(f))
-  const d = diffReports(read(basePath), read(headPath ?? REPORT))
+  const d = diffReports(read(basePath), read(headPath))
   if (opts.format === 'json') console.log(JSON.stringify(d, null, 2))
   else if (opts.format === 'markdown')
     console.log(formatDiffMarkdown(d).trimEnd())
